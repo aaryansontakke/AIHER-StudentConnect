@@ -1,47 +1,70 @@
-# AIHER StudentConnect — First Functional Draft
+# AIHER StudentConnect
 
-A fast, static-first student service portal prototype for **Adani Institute of Higher Education and Research**, built with **React, TypeScript, Vite, and Tailwind CSS**.
+A modern, responsive university student & admin service portal prototype for **Adani Institute of Higher Education and Research (AIHER)**, built with **React 19, TypeScript, Vite, and Tailwind CSS v4**.
 
-## Stack
+---
 
-- **React 19 + TypeScript** — component-driven UI with strict typing
-- **Vite 6** — instant local dev server and tiny static production bundle (`dist/`)
-- **Tailwind CSS v4** — clean purple, grey, and white visual system inspired by the supplied university logo and crisp editorial grid/pill styling
-- **lucide-react** — lightweight iconography
-- **Browser `localStorage`** — local mock persistence (no backend server required)
+## Key Features
 
-## How to Run
+### Branding & Visual Experience
+- **Adani AIHER Identity**: Official logo integration across the portal, login screen, formal letterheads, and favicon, paired with a spinning circular emblem page loader and a subtle centered watermark.
+- **Interactive Grid Backdrop**: Smooth mouse-reactive `80px × 80px` grid highlighting 2–3 trailing cells in the portal's purple theme.
+
+### Authentication & Security UX
+- **Role-Based Login Page**: Dedicated **Student** and **Admin / Faculty** sign-in tabs with Google, Microsoft, and `@aiher.edu.in` SSO entry points (demo mode).
+- **120-Second Inactivity Auto-Logout**: Automatically tracks user activity, displays a 20-second countdown warning, and logs out to the Login Page after 120 seconds of inactivity.
+
+### Student Portal
+- **Dashboard**: Demo profile card, live Pending / Approved / Rejected / Draft KPIs, dynamic quick-action buttons, recent application activity, and notifications.
+- **Letter & Application Centre**: 6 formal request categories, template selector, prefilled student profile, local AI draft generator, supporting attachment selector, live official letterhead preview, **Save as Draft**, and **Review & Submit**.
+- **Publication Management & Printable A4 Forms**:
+  - **Registration Fee Approval Letter** (Faculty of Engineering and Technology, AIHER) with interactive Indexing checkboxes (`Scopus`, `SCI`, `Web of Science`, `PUBMED`, `Others`) and `(a)–(h)` checklist.
+  - **Conference Proceedings Processing Fees Form** (AIHER Research & Development) with exact 13-row table, `UG / PG / Faculty / PhD Scholar` checkboxes, declaration, and checklist.
+  - Live auto-scaled **A4 Preview (`210mm × 297mm`)** with **Print / Save as PDF** (`@media print`).
+- **Academic Performance & Student Calculators**:
+  - Semester SGPA trend chart & final score explorer.
+  - **SGPA Calculator** (credit-weighted 10-point scale).
+  - **CGPA & Target Planner** (with customizable percentage multiplier and required next-semester SGPA estimator).
+  - **Attendance Safe-Skip Calculator** (shows classes you can safely skip or must attend consecutively to meet your threshold).
+- **My Applications, Grievances, Document Requests, Leave & Permission**: Full tracking table with search, filters, status history timeline, and clarification replies.
+- **Floating AI Student Helpdesk**: Animated corner **"Ask AI"** widget with quick prompts, click-outside-to-close, and direct handoffs into editable letter drafts.
+- **On-Air Admin Notices**: Real-time top-right popup alerts and **`ADMIN`** badges for notices published from the Admin Console.
+
+### Admin / Faculty Console
+- **Live Analytics**: Category distribution bars, approval rate & status breakdown, and Publication / Grievance health summaries.
+- **Review Queues**: Approve, reject, or request clarification on student applications, verify R&D publications, and resolve grievances.
+- **On-Air Announcements**: Broadcast notices with an optional live popup alert on the Student Portal.
+- **Dynamic Buttons & Forms (PDF) Editor**: Edit Student Dashboard quick-action labels/visibility and customize official A4 form headers, subjects, declarations, contact emails, and checklists with live PDF preview—syncing immediately to the Student Portal.
+- **CSV Export**: Export filtered application queues as `aiher-applications-export.csv`.
+
+---
+
+## Tech Stack
+
+- **React 19 + TypeScript**
+- **Vite 6**
+- **Tailwind CSS v4**
+- **lucide-react**
+- **Browser `localStorage`** (local demo persistence; no backend required)
+
+---
+
+## Getting Started
 
 ```bash
 npm install
 npm run dev
 ```
 
-To build a static production bundle:
+Build a static production bundle (`dist/`):
 
 ```bash
 npm run build
 npm run preview
 ```
 
-The built files in `dist/` can be deployed directly to Vercel, Netlify, GitHub Pages, or AWS S3.
+---
 
-## What Is Interactive
+## Demo Notice
 
-- **Full responsive navigation** across all 12 sidebar sections (desktop sidebar + mobile slide-over drawer).
-- **Student Dashboard** with demo profile summary, live Pending / Approved / Rejected / Draft counters, 8 quick actions, recent activity, and notifications.
-- **Letter & Application Centre** with 6 configurable categories, template picker, prefilled student profile, editable AI draft generator (never auto-submits), supporting filename attachment, live formal letter preview, **Save as Draft**, and **Review & Submit** (generates a tracking ID and adds it to **My Applications**).
-- **My Applications** with search, category and status filters, all 7 statuses (`Draft`, `Submitted`, `Under Review`, `Awaiting Clarification`, `Approved`, `Rejected`, `Completed`), detail slide-over with status history and remarks, draft editing/deletion, and clarification replies.
-- **Supporting modules**: Publication Management (add entries), Document Requests, Leave & Permission, Grievance & Query Centre (submit queries), Academic Performance (sample chart + interactive score estimator), AI Student Helpdesk (local mock Q&A with jump-to-draft links), Notifications (mark read), My Profile (edits prefill future letters), and Settings (draft tone, compact table, reset demo data).
-
-## Dummy Data & Pending Confirmation
-
-Everything in this first draft is **local demo data** stored in your browser:
-
-- Student profile (`DEMO-AIHER-2024-0412`), departments, semesters, mentors, and grades are fictional placeholders.
-- Application categories, recipients/authorities, approval workflows, timelines, and status remarks are **examples pending official university confirmation**.
-- File attachments store only the selected filename locally (no server upload).
-- The AI Student Helpdesk and draft generator run locally using template text — no external AI service or university system is connected.
-- No submissions are sent automatically.
-
-To restore the original sample data at any time, open **Settings → Reset Demo Data**.
+All student records, departments, grades, and approval workflows in this prototype use **local browser demo data** (`localStorage`). To restore the original sample state, open **Settings → Reset Demo Data**.
