@@ -48,6 +48,7 @@ export function LoginPage({
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState(isFirebaseConfigured ? '' : defaultEmail);
   const [password, setPassword] = useState(isFirebaseConfigured ? '' : 'demo1234');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -79,6 +80,10 @@ export function LoginPage({
           ? 'Password must be at least 6 characters.'
           : 'Please enter your password.'
       );
+      return;
+    }
+    if (isSignUp && password !== confirmPassword) {
+      setError('Passwords do not match. Please re-enter.');
       return;
     }
     setError('');
@@ -251,38 +256,59 @@ export function LoginPage({
                     />
                   </div>
 
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div>
-                      <h2 className="font-display text-xl font-bold text-ink">
-                        {isSignUp ? 'Create Account' : 'Sign in'}
-                      </h2>
-                      <p className="text-xs text-ink-muted">
-                        Access your AIHER StudentConnect workspace.
-                      </p>
-                    </div>
-                    {isFirebaseConfigured && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSignUp((v) => !v);
-                          setError('');
-                        }}
-                        className="text-xs font-semibold text-brand-700 hover:underline"
-                      >
-                        {isSignUp ? 'Sign in instead' : 'New student?'}
-                      </button>
-                    )}
+                  <div>
+                    <h2 className="font-display text-xl font-bold text-ink">
+                      {isSignUp ? 'Create Account' : 'Sign in'}
+                    </h2>
+                    <p className="text-xs text-ink-muted">
+                      {isSignUp
+                        ? 'Register a new student account with your email & password.'
+                        : 'Access your AIHER StudentConnect workspace.'}
+                    </p>
                   </div>
 
-                  {/* Role Switcher */}
+                  {/* Primary Auth Mode Tabs: Sign In vs Create Account */}
+                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSignUp(false);
+                        setError('');
+                      }}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        !isSignUp
+                          ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
+                          : 'text-ink-soft hover:text-ink'
+                      }`}
+                    >
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSignUp(true);
+                        setRole('student');
+                        setError('');
+                      }}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        isSignUp
+                          ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
+                          : 'text-ink-soft hover:text-ink'
+                      }`}
+                    >
+                      Create Account
+                    </button>
+                  </div>
+
+                  {/* Role Switcher (Sign In only) */}
                   {!isSignUp && (
-                    <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
+                    <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper/60 p-1">
                       <button
                         type="button"
                         onClick={() => switchRole('student')}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition ${
                           role === 'student'
-                            ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
+                            ? 'bg-brand-600 text-white'
                             : 'text-ink-soft hover:text-ink'
                         }`}
                       >
@@ -292,9 +318,9 @@ export function LoginPage({
                       <button
                         type="button"
                         onClick={() => switchRole('admin')}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition ${
                           role === 'admin'
-                            ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
+                            ? 'bg-brand-600 text-white'
                             : 'text-ink-soft hover:text-ink'
                         }`}
                       >
@@ -352,7 +378,9 @@ export function LoginPage({
                           type={showPassword ? 'text' : 'password'}
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
-                          placeholder="Enter your password"
+                          placeholder={
+                            isSignUp ? 'Minimum 6 characters' : 'Enter your password'
+                          }
                           className="w-full rounded-xl border border-line-strong bg-white py-2 pr-9 pl-9 text-sm text-ink placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
                         />
                         <button
@@ -369,6 +397,24 @@ export function LoginPage({
                         </button>
                       </div>
                     </label>
+
+                    {isSignUp && (
+                      <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">
+                          Confirm Password
+                        </span>
+                        <div className="relative">
+                          <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                          <input
+                            type={showPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            placeholder="Re-enter your password"
+                            className="w-full rounded-xl border border-line-strong bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                          />
+                        </div>
+                      </label>
+                    )}
 
                     <div className="flex items-center justify-between text-xs">
                       <label className="flex cursor-pointer items-center gap-2 text-ink-soft">

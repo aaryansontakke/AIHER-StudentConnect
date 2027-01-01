@@ -538,6 +538,12 @@ export const DEFAULT_SETTINGS: PortalSettings = {
 };
 
 export const DEFAULT_PORTAL_CONFIG: PortalDynamicConfig = {
+  topBanner: {
+    enabled: false,
+    label: 'SCHEDULED MAINTENANCE',
+    message: 'Portal maintenance tonight from 11:00 PM to 11:30 PM IST.',
+    tone: 'maintenance',
+  },
   quickActions: [
     {
       id: 'qa-pub',

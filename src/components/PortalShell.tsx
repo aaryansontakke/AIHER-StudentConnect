@@ -18,7 +18,12 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { NavRoute, NotificationItem, StudentProfile } from '../types';
+import type {
+  NavRoute,
+  NotificationItem,
+  StudentProfile,
+  TopBannerConfig,
+} from '../types';
 import { InteractiveGridBackdrop } from './InteractiveGridBackdrop';
 
 interface NavItem {
@@ -145,7 +150,7 @@ export function PortalShell({
   userRole,
   idleSecondsLeft,
   onAirNotice,
-  latestNotice,
+  topBanner,
   onDismissOnAir,
   adminUnreadCount = 0,
   children,
@@ -160,7 +165,7 @@ export function PortalShell({
   userRole?: 'student' | 'admin';
   idleSecondsLeft?: number;
   onAirNotice?: NotificationItem | null;
-  latestNotice?: NotificationItem | null;
+  topBanner?: TopBannerConfig;
   onDismissOnAir?: (id: string) => void;
   adminUnreadCount?: number;
   children: ReactNode;
@@ -317,47 +322,36 @@ export function PortalShell({
       {/* Adani brand spectrum accent line */}
       <div className="adani-spectrum-bar relative z-20 h-[3px] w-full" />
 
-      {/* Top black notification / announcement bar */}
-      <div className="relative z-20 bg-ink text-white print:hidden">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-center text-[11px] sm:text-xs">
-          <span
-            className={`inline-flex h-2 w-2 rounded-full ${
-              latestNotice?.fromAdmin ? 'animate-pulse bg-rose-400' : 'bg-brand-400'
-            }`}
-          />
-          {latestNotice ? (
-            <>
-              <span className="font-semibold text-white">
-                {latestNotice.fromAdmin ? 'ADMIN NOTICE' : latestNotice.category}:{' '}
-                {latestNotice.title}
+      {/* Dynamic Top Banner — only visible when enabled by Admin */}
+      {topBanner?.enabled && topBanner.message.trim() && (
+        <div
+          className={`relative z-20 text-white print:hidden ${
+            topBanner.tone === 'urgent'
+              ? 'bg-rose-700'
+              : topBanner.tone === 'maintenance'
+              ? 'bg-amber-900'
+              : 'bg-ink'
+          }`}
+        >
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-center text-[11px] sm:text-xs">
+            <span
+              className={`inline-flex h-2 w-2 rounded-full ${
+                topBanner.tone === 'urgent'
+                  ? 'animate-ping bg-white'
+                  : topBanner.tone === 'maintenance'
+                  ? 'animate-pulse bg-amber-300'
+                  : 'bg-brand-400'
+              }`}
+            />
+            {topBanner.label.trim() && (
+              <span className="font-mono-tag text-[10px] font-bold uppercase tracking-wider text-white/95">
+                {topBanner.label}
               </span>
-              <span className="hidden text-zinc-400 sm:inline">•</span>
-              <span className="max-w-xl truncate text-zinc-300">
-                {latestNotice.message}
-              </span>
-              {userRole !== 'admin' && (
-                <button
-                  type="button"
-                  onClick={() => handleNav('notifications')}
-                  className="ml-1 font-semibold text-brand-300 underline decoration-brand-400 underline-offset-2 hover:text-white"
-                >
-                  View notifications →
-                </button>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="font-medium">
-                {userRole === 'admin'
-                  ? 'AIHER Admin Console · Review & Analytics'
-                  : 'AIHER StudentConnect · Official Student Portal'}
-              </span>
-              <span className="hidden text-zinc-400 sm:inline">•</span>
-              <span className="text-zinc-300">All systems ready</span>
-            </>
-          )}
+            )}
+            <span className="text-white/90">{topBanner.message}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="relative z-10 flex flex-1">
         {/* Desktop Sidebar */}
@@ -406,11 +400,11 @@ export function PortalShell({
               <BrandLogo variant="compact" />
             </div>
 
-            {/* Floating Notification Bell + Profile Circle */}
-            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-white/90 p-1.5 shadow-[0_6px_20px_-8px_rgba(22,20,31,0.25)] backdrop-blur-md">
+            {/* Floating Notification Bell & Profile Circle (Two Separate Pills) */}
+            <div className="pointer-events-auto flex items-center gap-2.5">
               {typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 20 && (
                 <span
-                  className="font-mono-tag inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800"
+                  className="font-mono-tag inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800 shadow-sm"
                   title="Move mouse or press a key to stay signed in"
                 >
                   Auto-logout {idleSecondsLeft}s
@@ -421,7 +415,7 @@ export function PortalShell({
                 <button
                   type="button"
                   onClick={() => handleNav('notifications')}
-                  className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-2.5 text-ink-soft hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
+                  className="relative inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full border border-line bg-white/95 px-2.5 text-ink-soft shadow-[0_6px_20px_-8px_rgba(22,20,31,0.25)] backdrop-blur-md transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
                   aria-label="View notifications"
                 >
                   <Bell className="h-4 w-4" />
@@ -431,7 +425,7 @@ export function PortalShell({
                     </span>
                   )}
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" />
+                    <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" />
                   )}
                 </button>
               )}
@@ -441,7 +435,7 @@ export function PortalShell({
                 <button
                   type="button"
                   onClick={() => setAccountMenuOpen((v) => !v)}
-                  className="flex items-center gap-1.5 rounded-full border border-line bg-white py-0.5 pr-2 pl-0.5 text-left transition hover:border-brand-300"
+                  className="flex items-center gap-1.5 rounded-full border border-line bg-white/95 py-1 pr-2.5 pl-1 text-left shadow-[0_6px_20px_-8px_rgba(22,20,31,0.25)] backdrop-blur-md transition hover:border-brand-300"
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
                   title={userRole === 'admin' ? 'Admin / Faculty' : profile.name}

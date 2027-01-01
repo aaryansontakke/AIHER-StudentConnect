@@ -131,7 +131,15 @@ export interface ProcessingFormTemplateConfig {
   checklistItems: string[];
 }
 
+export interface TopBannerConfig {
+  enabled: boolean;
+  label: string;
+  message: string;
+  tone: 'info' | 'maintenance' | 'urgent';
+}
+
 export interface PortalDynamicConfig {
+  topBanner?: TopBannerConfig;
   quickActions: QuickActionConfig[];
   registrationLetter: RegistrationLetterTemplateConfig;
   processingForm: ProcessingFormTemplateConfig;

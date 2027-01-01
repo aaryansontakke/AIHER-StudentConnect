@@ -37,6 +37,7 @@ type AdminTab =
   | 'publications'
   | 'grievances'
   | 'announcements'
+  | 'top-bar'
   | 'portal-editor';
 
 const STATUS_FILTER_OPTIONS: (ApplicationStatus | 'all')[] = [
@@ -245,6 +246,11 @@ export function AdminDashboardPage({
       id: 'announcements',
       label: 'On-Air Notices',
       icon: Megaphone,
+    },
+    {
+      id: 'top-bar',
+      label: 'Top Black Bar',
+      icon: ShieldCheck,
     },
     {
       id: 'portal-editor',
@@ -757,6 +763,108 @@ export function AdminDashboardPage({
             Publish Notice
           </button>
         </form>
+      )}
+
+      {/* TAB 4B: Dynamic Top Black Bar (Completely Separate from Notifications) */}
+      {tab === 'top-bar' && (
+        <div className="surface-card max-w-2xl space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-ink">
+                Top Status / Maintenance Bar
+              </h2>
+              <p className="text-xs text-ink-muted">
+                Hidden by default. Turn ON only when you want to show scheduled maintenance or an
+                urgent campus-wide bar at the top of every page.
+              </p>
+            </div>
+            <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={Boolean(portalConfig.topBanner?.enabled)}
+                onChange={(e) =>
+                  onUpdatePortalConfig({
+                    ...portalConfig,
+                    topBanner: {
+                      enabled: e.target.checked,
+                      label: portalConfig.topBanner?.label ?? 'SCHEDULED MAINTENANCE',
+                      message:
+                        portalConfig.topBanner?.message ??
+                        'Portal maintenance tonight from 11:00 PM to 11:30 PM IST.',
+                      tone: portalConfig.topBanner?.tone ?? 'maintenance',
+                    },
+                  })
+                }
+                className="h-4 w-4 rounded border-line-strong text-brand-600"
+              />
+              {portalConfig.topBanner?.enabled ? 'Visible (ON)' : 'Hidden (OFF)'}
+            </label>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-ink">Badge Label</span>
+              <input
+                type="text"
+                value={portalConfig.topBanner?.label ?? 'SCHEDULED MAINTENANCE'}
+                onChange={(e) =>
+                  onUpdatePortalConfig({
+                    ...portalConfig,
+                    topBanner: {
+                      enabled: Boolean(portalConfig.topBanner?.enabled),
+                      label: e.target.value,
+                      message: portalConfig.topBanner?.message ?? '',
+                      tone: portalConfig.topBanner?.tone ?? 'maintenance',
+                    },
+                  })
+                }
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-ink">Bar Style</span>
+              <select
+                value={portalConfig.topBanner?.tone ?? 'maintenance'}
+                onChange={(e) =>
+                  onUpdatePortalConfig({
+                    ...portalConfig,
+                    topBanner: {
+                      enabled: Boolean(portalConfig.topBanner?.enabled),
+                      label: portalConfig.topBanner?.label ?? 'NOTICE',
+                      message: portalConfig.topBanner?.message ?? '',
+                      tone: e.target.value as 'info' | 'maintenance' | 'urgent',
+                    },
+                  })
+                }
+                className={INPUT_CLASS}
+              >
+                <option value="info">Dark Notice</option>
+                <option value="maintenance">Amber Maintenance</option>
+                <option value="urgent">Red Urgent Alert</option>
+              </select>
+            </label>
+            <label className="space-y-1 sm:col-span-3">
+              <span className="text-xs font-semibold text-ink">Banner Message</span>
+              <input
+                type="text"
+                value={portalConfig.topBanner?.message ?? ''}
+                onChange={(e) =>
+                  onUpdatePortalConfig({
+                    ...portalConfig,
+                    topBanner: {
+                      enabled: Boolean(portalConfig.topBanner?.enabled),
+                      label: portalConfig.topBanner?.label ?? 'NOTICE',
+                      message: e.target.value,
+                      tone: portalConfig.topBanner?.tone ?? 'maintenance',
+                    },
+                  })
+                }
+                placeholder="e.g. Scheduled maintenance tonight 11:00 PM – 11:30 PM IST."
+                className={INPUT_CLASS}
+              />
+            </label>
+          </div>
+        </div>
       )}
 
       {/* TAB 5: Dynamic Buttons & Forms PDF Editor */}

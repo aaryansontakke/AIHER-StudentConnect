@@ -286,11 +286,6 @@ export default function App() {
   const adminUnreadCount = store.notifications.filter((n) => !n.read && n.fromAdmin).length;
   const onAirNotice =
     store.notifications.find((n) => !n.read && n.fromAdmin && n.isOnAir) ?? null;
-  const latestNotice =
-    store.notifications.find((n) => !n.read && n.fromAdmin) ??
-    store.notifications.find((n) => !n.read) ??
-    store.notifications[0] ??
-    null;
   const pendingCount = store.applications.filter((a) =>
     ['Submitted', 'Under Review', 'Awaiting Clarification'].includes(a.status)
   ).length;
@@ -363,7 +358,7 @@ export default function App() {
         userRole={session.role}
         idleSecondsLeft={idleSecondsLeft}
         onAirNotice={onAirNotice}
-        latestNotice={latestNotice}
+        topBanner={store.portalConfig.topBanner}
         onDismissOnAir={store.dismissOnAirNotification}
         adminUnreadCount={adminUnreadCount}
       >
