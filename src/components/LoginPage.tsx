@@ -256,59 +256,37 @@ export function LoginPage({
                     />
                   </div>
 
-                  <div>
-                    <h2 className="font-display text-xl font-bold text-ink">
-                      {isSignUp ? 'Create Account' : 'Sign in'}
-                    </h2>
-                    <p className="text-xs text-ink-muted">
-                      {isSignUp
-                        ? 'Register a new student account with your email & password.'
-                        : 'Access your AIHER StudentConnect workspace.'}
-                    </p>
-                  </div>
-
-                  {/* Primary Auth Mode Tabs: Sign In vs Create Account */}
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-xl font-bold text-ink">
+                        {isSignUp ? 'Create Account' : 'Sign in'}
+                      </h2>
+                      <p className="text-xs text-ink-muted">
+                        Access your AIHER StudentConnect workspace.
+                      </p>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
-                        setIsSignUp(false);
-                        setError('');
-                      }}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        !isSignUp
-                          ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
-                          : 'text-ink-soft hover:text-ink'
-                      }`}
-                    >
-                      Sign In
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSignUp(true);
+                        setIsSignUp((v) => !v);
                         setRole('student');
                         setError('');
                       }}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        isSignUp
-                          ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
-                          : 'text-ink-soft hover:text-ink'
-                      }`}
+                      className="text-xs font-semibold text-brand-700 hover:underline"
                     >
-                      Create Account
+                      {isSignUp ? 'Sign in instead' : 'New student?'}
                     </button>
                   </div>
 
-                  {/* Role Switcher (Sign In only) */}
+                  {/* Role Switcher */}
                   {!isSignUp && (
-                    <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper/60 p-1">
+                    <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
                       <button
                         type="button"
                         onClick={() => switchRole('student')}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition ${
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                           role === 'student'
-                            ? 'bg-brand-600 text-white'
+                            ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
                             : 'text-ink-soft hover:text-ink'
                         }`}
                       >
@@ -318,9 +296,9 @@ export function LoginPage({
                       <button
                         type="button"
                         onClick={() => switchRole('admin')}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-semibold transition ${
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                           role === 'admin'
-                            ? 'bg-brand-600 text-white'
+                            ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
                             : 'text-ink-soft hover:text-ink'
                         }`}
                       >
