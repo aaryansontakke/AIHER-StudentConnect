@@ -1,5 +1,20 @@
 import { useEffect, useState } from 'react';
 import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { db, isFirebaseConfigured } from '../lib/firebase';
+import {
+  buildApplicationStatusEmailHtml,
+  sendPortalEmail,
+} from '../lib/emailTemplates';
+import {
   DEFAULT_PORTAL_CONFIG,
   DEFAULT_SETTINGS,
   DEMO_STUDENT_PROFILE,
@@ -73,19 +88,123 @@ export interface UpsertApplicationInput {
   body: string;
   recipient: string;
   attachmentName?: string;
+  attachmentUrl?: string;
   mode: 'draft' | 'submit';
 }
 
-export function usePortalStore() {
+export function usePortalStore(
+  sessionUid?: string,
+  sessionRole?: 'student' | 'admin'
+) {
   const [state, setState] = useState<PersistedState>(loadState);
+  const liveFirestore = Boolean(isFirebaseConfigured && db && sessionUid);
 
+  // Persist local demo state when not in live Firestore mode
   useEffect(() => {
+    if (liveFirestore) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // ignore quota errors
     }
-  }, [state]);
+  }, [state, liveFirestore]);
+
+  // Real-time Firestore listeners when signed in with Firebase
+  useEffect(() => {
+    if (!liveFirestore || !db || !sessionUid) return;
+
+    const unsubs: (() => void)[] = [];
+    const isAdmin = sessionRole === 'admin';
+
+    // 1. Profile
+    unsubs.push(
+      onSnapshot(doc(db, 'profiles', sessionUid), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<StudentProfile>;
+          setState((prev) => ({
+            ...prev,
+            profile: {
+              ...prev.profile,
+              ...data,
+              uid: sessionUid,
+              isDemoData: false,
+            },
+          }));
+        }
+      })
+    );
+
+    // 2. Applications
+    const appsQ = isAdmin
+      ? query(collection(db, 'applications'))
+      : query(
+          collection(db, 'applications'),
+          where('studentId', '==', sessionUid)
+        );
+    unsubs.push(
+      onSnapshot(appsQ, (snap) => {
+        const list = snap.docs.map((d) => d.data() as ApplicationRecord);
+        list.sort((a, b) => b.lastUpdated.localeCompare(a.lastUpdated));
+        setState((prev) => ({ ...prev, applications: list }));
+      })
+    );
+
+    // 3. Publications
+    const pubsQ = isAdmin
+      ? query(collection(db, 'publications'))
+      : query(
+          collection(db, 'publications'),
+          where('studentId', '==', sessionUid)
+        );
+    unsubs.push(
+      onSnapshot(pubsQ, (snap) => {
+        const list = snap.docs.map((d) => d.data() as PublicationItem);
+        setState((prev) => ({ ...prev, publications: list }));
+      })
+    );
+
+    // 4. Grievances
+    const grvQ = isAdmin
+      ? query(collection(db, 'grievances'))
+      : query(
+          collection(db, 'grievances'),
+          where('studentId', '==', sessionUid)
+        );
+    unsubs.push(
+      onSnapshot(grvQ, (snap) => {
+        const list = snap.docs.map((d) => d.data() as GrievanceItem);
+        setState((prev) => ({ ...prev, grievances: list }));
+      })
+    );
+
+    // 5. Notifications
+    const notifQ = isAdmin
+      ? query(collection(db, 'notifications'))
+      : query(
+          collection(db, 'notifications'),
+          where('targetUserId', 'in', [sessionUid, 'all'])
+        );
+    unsubs.push(
+      onSnapshot(notifQ, (snap) => {
+        const list = snap.docs.map((d) => d.data() as NotificationItem);
+        setState((prev) => ({ ...prev, notifications: list }));
+      })
+    );
+
+    // 6. Dynamic Portal Config (buttons & A4 form templates)
+    unsubs.push(
+      onSnapshot(doc(db, 'portal_config', 'main'), (snap) => {
+        if (snap.exists()) {
+          const cfg = snap.data() as PortalDynamicConfig;
+          setState((prev) => ({ ...prev, portalConfig: cfg }));
+        }
+      })
+    );
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  }, [liveFirestore, sessionUid, sessionRole]);
 
   const upsertApplication = (input: UpsertApplicationInput): ApplicationRecord => {
     const today = formatTodayISO();
@@ -105,6 +224,9 @@ export function usePortalStore() {
 
     const record: ApplicationRecord = {
       id: newId,
+      studentId: sessionUid ?? existing?.studentId,
+      studentName: state.profile.name,
+      studentEmail: state.profile.email,
       category: input.category,
       subType: input.subType,
       subject: input.subject.trim() || 'Untitled Application',
@@ -112,6 +234,7 @@ export function usePortalStore() {
       body: input.body.trim(),
       recipient: input.recipient,
       attachmentName: input.attachmentName || undefined,
+      attachmentUrl: input.attachmentUrl || undefined,
       submittedDate: isSubmit ? today : '—',
       lastUpdated: today,
       status: isSubmit ? 'Submitted' : 'Draft',
@@ -122,23 +245,46 @@ export function usePortalStore() {
             {
               status: isSubmit ? 'Submitted' : 'Draft',
               date: stamp,
-              actor: `${state.profile.name} (Student Demo)`,
+              actor: state.profile.name,
               remark: isSubmit
-                ? 'Manually reviewed and submitted by student (local demo record).'
-                : 'Draft updated and saved locally.',
+                ? 'Manually reviewed and submitted by student.'
+                : 'Draft updated and saved.',
             },
           ]
         : [
             {
               status: isSubmit ? 'Submitted' : 'Draft',
               date: stamp,
-              actor: `${state.profile.name} (Student Demo)`,
+              actor: state.profile.name,
               remark: isSubmit
-                ? 'Submitted via AIHER StudentConnect (local demo record).'
-                : 'Saved locally as editable draft. Not submitted.',
+                ? 'Submitted via AIHER StudentConnect.'
+                : 'Saved as editable draft.',
             },
           ],
     };
+
+    if (liveFirestore && db && sessionUid) {
+      if (existing && existing.id !== newId) {
+        void deleteDoc(doc(db, 'applications', existing.id));
+      }
+      void setDoc(doc(db, 'applications', record.id), record);
+
+      if (isSubmit && state.profile.email) {
+        void sendPortalEmail({
+          to: state.profile.email,
+          subject: `[AIHER StudentConnect] Application Submitted (${record.id})`,
+          html: buildApplicationStatusEmailHtml({
+            studentName: state.profile.name,
+            appId: record.id,
+            subject: record.subject,
+            status: 'Submitted',
+            remark: `Your request to ${record.recipient} has been received.`,
+            portalUrl: window.location.origin,
+          }),
+        });
+      }
+      return record;
+    }
 
     setState((prev) => {
       const filtered = prev.applications.filter((a) => a.id !== input.existingId);
@@ -167,6 +313,10 @@ export function usePortalStore() {
   };
 
   const deleteDraft = (id: string) => {
+    if (liveFirestore && db) {
+      void deleteDoc(doc(db, 'applications', id));
+      return;
+    }
     setState((prev) => ({
       ...prev,
       applications: prev.applications.filter((a) => !(a.id === id && a.status === 'Draft')),
@@ -176,6 +326,23 @@ export function usePortalStore() {
   const addClarificationReply = (id: string, message: string) => {
     const today = formatTodayISO();
     const stamp = formatTimestampNow();
+    const target = state.applications.find((a) => a.id === id);
+    if (liveFirestore && db && target) {
+      void updateDoc(doc(db, 'applications', id), {
+        status: 'Under Review',
+        lastUpdated: today,
+        history: [
+          ...target.history,
+          {
+            status: 'Under Review',
+            date: stamp,
+            actor: state.profile.name,
+            remark: `Student clarification: ${message}`,
+          },
+        ],
+      });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       applications: prev.applications.map((a) =>
@@ -202,9 +369,14 @@ export function usePortalStore() {
   const addPublication = (pub: Omit<PublicationItem, 'id' | 'submittedDate'>) => {
     const record: PublicationItem = {
       ...pub,
+      studentId: sessionUid,
       id: generateTrackingId('PUB'),
       submittedDate: pub.status === 'Draft' ? '—' : formatTodayISO(),
     };
+    if (liveFirestore && db) {
+      void setDoc(doc(db, 'publications', record.id), record);
+      return record;
+    }
     setState((prev) => ({
       ...prev,
       publications: [record, ...prev.publications],
@@ -212,14 +384,21 @@ export function usePortalStore() {
     return record;
   };
 
-  const addGrievance = (g: Omit<GrievanceItem, 'id' | 'submittedDate' | 'status' | 'lastRemark'>) => {
+  const addGrievance = (
+    g: Omit<GrievanceItem, 'id' | 'submittedDate' | 'status' | 'lastRemark'>
+  ) => {
     const record: GrievanceItem = {
       ...g,
+      studentId: sessionUid,
       id: generateTrackingId('GRV'),
       submittedDate: formatTodayISO(),
       status: 'Submitted',
-      lastRemark: 'Logged locally in demo environment. Pending official routing.',
+      lastRemark: 'Logged for review by AIHER administration.',
     };
+    if (liveFirestore && db) {
+      void setDoc(doc(db, 'grievances', record.id), record);
+      return record;
+    }
     setState((prev) => ({
       ...prev,
       grievances: [record, ...prev.grievances],
@@ -228,6 +407,10 @@ export function usePortalStore() {
   };
 
   const markNotificationRead = (id: string) => {
+    if (liveFirestore && db) {
+      void updateDoc(doc(db, 'notifications', id), { read: true });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
@@ -235,6 +418,14 @@ export function usePortalStore() {
   };
 
   const markAllNotificationsRead = () => {
+    if (liveFirestore && db) {
+      state.notifications
+        .filter((n) => !n.read && n.targetUserId === sessionUid)
+        .forEach((n) => {
+          void updateDoc(doc(db!, 'notifications', n.id), { read: true });
+        });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, read: true })),
@@ -242,6 +433,13 @@ export function usePortalStore() {
   };
 
   const updateProfile = (patch: Partial<Omit<StudentProfile, 'isDemoData'>>) => {
+    if (liveFirestore && db && sessionUid) {
+      void updateDoc(doc(db, 'profiles', sessionUid), {
+        ...patch,
+        updatedAt: formatTimestampNow(),
+      });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       profile: { ...prev.profile, ...patch, isDemoData: true },
@@ -262,8 +460,58 @@ export function usePortalStore() {
   ) => {
     const today = formatTodayISO();
     const stamp = formatTimestampNow();
+    const target = state.applications.find((a) => a.id === id);
+    const finalRemark = remark.trim() || `Status updated to ${status} by Admin.`;
+
+    if (liveFirestore && db && target) {
+      void updateDoc(doc(db, 'applications', id), {
+        status,
+        lastUpdated: today,
+        history: [
+          ...target.history,
+          {
+            status,
+            date: stamp,
+            actor: 'Admin / Faculty',
+            remark: finalRemark,
+          },
+        ],
+      });
+
+      if (target.studentId) {
+        const notifId = `notif-${Date.now()}`;
+        void setDoc(doc(db, 'notifications', notifId), {
+          id: notifId,
+          targetUserId: target.studentId,
+          title: `${status}: ${target.id}`,
+          message: finalRemark,
+          category: 'Application',
+          timestamp: stamp,
+          read: false,
+          linkedAppId: target.id,
+          fromAdmin: true,
+          isOnAir: false,
+        });
+      }
+
+      if (target.studentEmail) {
+        void sendPortalEmail({
+          to: target.studentEmail,
+          subject: `[AIHER StudentConnect] ${status}: ${target.subject}`,
+          html: buildApplicationStatusEmailHtml({
+            studentName: target.studentName || 'Student',
+            appId: target.id,
+            subject: target.subject,
+            status,
+            remark: finalRemark,
+            portalUrl: window.location.origin,
+          }),
+        });
+      }
+      return;
+    }
+
     setState((prev) => {
-      const target = prev.applications.find((a) => a.id === id);
       const nextApps = prev.applications.map((a) =>
         a.id === id
           ? {
@@ -276,7 +524,7 @@ export function usePortalStore() {
                   status,
                   date: stamp,
                   actor: 'Admin / Faculty (Demo)',
-                  remark: remark.trim() || `Status updated to ${status} by Admin.`,
+                  remark: finalRemark,
                 },
               ],
             }
@@ -310,6 +558,10 @@ export function usePortalStore() {
     id: string,
     status: PublicationItem['status']
   ) => {
+    if (liveFirestore && db) {
+      void updateDoc(doc(db, 'publications', id), { status });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       publications: prev.publications.map((p) =>
@@ -329,6 +581,14 @@ export function usePortalStore() {
     status: GrievanceItem['status'],
     remark: string
   ) => {
+    const finalRemark = remark.trim() || `Status updated to ${status} by Admin.`;
+    if (liveFirestore && db) {
+      void updateDoc(doc(db, 'grievances', id), {
+        status,
+        lastRemark: finalRemark,
+      });
+      return;
+    }
     setState((prev) => ({
       ...prev,
       grievances: prev.grievances.map((g) =>
@@ -336,7 +596,7 @@ export function usePortalStore() {
           ? {
               ...g,
               status,
-              lastRemark: remark.trim() || `Status updated to ${status} by Admin.`,
+              lastRemark: finalRemark,
             }
           : g
       ),
@@ -351,14 +611,19 @@ export function usePortalStore() {
   ) => {
     const item: NotificationItem = {
       id: `notif-${Date.now()}`,
+      targetUserId: 'all',
       title: title.trim(),
       message: message.trim(),
       category,
-      timestamp: 'Just now',
+      timestamp: formatTimestampNow(),
       read: false,
       fromAdmin: true,
       isOnAir,
     };
+    if (liveFirestore && db) {
+      void setDoc(doc(db, 'notifications', item.id), item);
+      return item;
+    }
     setState((prev) => ({
       ...prev,
       notifications: [item, ...prev.notifications],
@@ -367,6 +632,20 @@ export function usePortalStore() {
   };
 
   const dismissOnAirNotification = (id: string) => {
+    if (liveFirestore && db) {
+      const target = state.notifications.find((n) => n.id === id);
+      if (target?.targetUserId === sessionUid) {
+        void updateDoc(doc(db, 'notifications', id), { isOnAir: false });
+      } else {
+        setState((prev) => ({
+          ...prev,
+          notifications: prev.notifications.map((n) =>
+            n.id === id ? { ...n, isOnAir: false } : n
+          ),
+        }));
+      }
+      return;
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) =>
@@ -376,6 +655,10 @@ export function usePortalStore() {
   };
 
   const updatePortalConfig = (next: PortalDynamicConfig) => {
+    if (liveFirestore && db) {
+      void setDoc(doc(db, 'portal_config', 'main'), next);
+      return;
+    }
     setState((prev) => ({
       ...prev,
       portalConfig: next,
@@ -383,6 +666,10 @@ export function usePortalStore() {
   };
 
   const resetPortalConfig = () => {
+    if (liveFirestore && db) {
+      void setDoc(doc(db, 'portal_config', 'main'), DEFAULT_PORTAL_CONFIG);
+      return;
+    }
     setState((prev) => ({
       ...prev,
       portalConfig: DEFAULT_PORTAL_CONFIG,
@@ -404,6 +691,7 @@ export function usePortalStore() {
 
   return {
     ...state,
+    liveFirestore,
     upsertApplication,
     deleteDraft,
     addClarificationReply,

@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  updateProfile,
+  type User as FirebaseUser,
+} from 'firebase/auth';
+import {
   ArrowRight,
   Eye,
   EyeOff,
@@ -7,16 +14,26 @@ import {
   Lock,
   Mail,
   ShieldCheck,
+  User as UserIcon,
 } from 'lucide-react';
+import {
+  auth,
+  googleProvider,
+  isFirebaseConfigured,
+  microsoftProvider,
+} from '../lib/firebase';
 import { MonoTag } from './ui';
 import { InteractiveGridBackdrop } from './InteractiveGridBackdrop';
 
 export type UserRole = 'student' | 'admin';
 
 export interface AuthSession {
+  uid?: string;
   role: UserRole;
   identifier: string;
+  displayName?: string;
   signedInAt: string;
+  isNewUser?: boolean;
 }
 
 export function LoginPage({
@@ -24,47 +41,136 @@ export function LoginPage({
   onLogin,
 }: {
   defaultEmail: string;
-  onLogin: (session: AuthSession) => void;
+  onLogin: (session: AuthSession, firebaseUser?: FirebaseUser) => Promise<void> | void;
 }) {
   const [role, setRole] = useState<UserRole>('student');
-  const [identifier, setIdentifier] = useState(defaultEmail);
-  const [password, setPassword] = useState('demo1234');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [fullName, setFullName] = useState('');
+  const [identifier, setIdentifier] = useState(isFirebaseConfigured ? '' : defaultEmail);
+  const [password, setPassword] = useState(isFirebaseConfigured ? '' : 'demo1234');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const switchRole = (nextRole: UserRole) => {
     setRole(nextRole);
     setError('');
-    if (nextRole === 'student') {
-      setIdentifier(defaultEmail);
-      setPassword('demo1234');
-    } else {
-      setIdentifier('admin@aiher.edu.in');
-      setPassword('admin1234');
+    if (!isFirebaseConfigured) {
+      if (nextRole === 'student') {
+        setIdentifier(defaultEmail);
+        setPassword('demo1234');
+      } else {
+        setIdentifier('admin@aiher.edu.in');
+        setPassword('admin1234');
+      }
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleEmailAuth = async (e: FormEvent) => {
     e.preventDefault();
     if (!identifier.trim()) {
+      setError('Please enter your university email.');
+      return;
+    }
+    if (!password.trim() || (isSignUp && password.length < 6)) {
       setError(
-        role === 'student'
-          ? 'Please enter your university email or enrollment number.'
-          : 'Please enter your official admin email.'
+        isSignUp
+          ? 'Password must be at least 6 characters.'
+          : 'Please enter your password.'
       );
       return;
     }
-    if (!password.trim()) {
-      setError('Please enter your password.');
+    setError('');
+
+    if (!isFirebaseConfigured || !auth) {
+      await onLogin({
+        role,
+        identifier: identifier.trim(),
+        signedInAt: new Date().toISOString(),
+      });
       return;
     }
+
+    setLoading(true);
+    try {
+      if (isSignUp) {
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          identifier.trim(),
+          password
+        );
+        if (fullName.trim()) {
+          await updateProfile(cred.user, { displayName: fullName.trim() });
+        }
+        await onLogin(
+          {
+            uid: cred.user.uid,
+            role: 'student',
+            identifier: cred.user.email || identifier.trim(),
+            displayName: fullName.trim() || cred.user.displayName || undefined,
+            signedInAt: new Date().toISOString(),
+            isNewUser: true,
+          },
+          cred.user
+        );
+      } else {
+        const cred = await signInWithEmailAndPassword(
+          auth,
+          identifier.trim(),
+          password
+        );
+        await onLogin(
+          {
+            uid: cred.user.uid,
+            role,
+            identifier: cred.user.email || identifier.trim(),
+            displayName: cred.user.displayName || undefined,
+            signedInAt: new Date().toISOString(),
+          },
+          cred.user
+        );
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      setError(msg.replace('Firebase: ', ''));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOAuth = async (providerName: 'google' | 'microsoft') => {
     setError('');
-    onLogin({
-      role,
-      identifier: identifier.trim(),
-      signedInAt: new Date().toISOString(),
-    });
+    if (!isFirebaseConfigured || !auth) {
+      await onLogin({
+        role,
+        identifier: role === 'student' ? defaultEmail : 'admin@aiher.edu.in',
+        signedInAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const provider =
+        providerName === 'google' ? googleProvider : microsoftProvider;
+      const cred = await signInWithPopup(auth, provider);
+      await onLogin(
+        {
+          uid: cred.user.uid,
+          role,
+          identifier: cred.user.email || '',
+          displayName: cred.user.displayName || undefined,
+          signedInAt: new Date().toISOString(),
+        },
+        cred.user
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'OAuth sign-in failed.';
+      setError(msg.replace('Firebase: ', ''));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -125,7 +231,7 @@ export function LoginPage({
               <div className="surface-card p-3.5">
                 <div className="font-display text-sm font-bold text-ink">Admin / Faculty</div>
                 <p className="mt-1 text-ink-muted">
-                  Review queues, approvals, fee sanctions &amp; notices (planned).
+                  Analytics, review queues, On-Air notices &amp; dynamic form templates.
                 </p>
               </div>
             </div>
@@ -147,53 +253,87 @@ export function LoginPage({
                     />
                   </div>
 
-                  <div className="space-y-0.5">
-                    <h2 className="font-display text-xl font-bold text-ink">Sign in</h2>
-                    <p className="text-xs text-ink-muted">
-                      Access your AIHER StudentConnect workspace.
-                    </p>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <h2 className="font-display text-xl font-bold text-ink">
+                        {isSignUp ? 'Create Account' : 'Sign in'}
+                      </h2>
+                      <p className="text-xs text-ink-muted">
+                        Access your AIHER StudentConnect workspace.
+                      </p>
+                    </div>
+                    {isFirebaseConfigured && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSignUp((v) => !v);
+                          setError('');
+                        }}
+                        className="text-xs font-semibold text-brand-700 hover:underline"
+                      >
+                        {isSignUp ? 'Sign in instead' : 'New student?'}
+                      </button>
+                    )}
                   </div>
 
                   {/* Role Switcher */}
-                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
-                    <button
-                      type="button"
-                      onClick={() => switchRole('student')}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        role === 'student'
-                          ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
-                          : 'text-ink-soft hover:text-ink'
-                      }`}
-                    >
-                      <GraduationCap className="h-3.5 w-3.5" />
-                      Student
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => switchRole('admin')}
-                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                        role === 'admin'
-                          ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
-                          : 'text-ink-soft hover:text-ink'
-                      }`}
-                    >
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Admin / Faculty
-                    </button>
-                  </div>
+                  {!isSignUp && (
+                    <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-paper p-1">
+                      <button
+                        type="button"
+                        onClick={() => switchRole('student')}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          role === 'student'
+                            ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
+                            : 'text-ink-soft hover:text-ink'
+                        }`}
+                      >
+                        <GraduationCap className="h-3.5 w-3.5" />
+                        Student
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => switchRole('admin')}
+                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                          role === 'admin'
+                            ? 'border border-ink bg-white text-ink shadow-[0_2px_0_#16141f]'
+                            : 'text-ink-soft hover:text-ink'
+                        }`}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Admin / Faculty
+                      </button>
+                    </div>
+                  )}
 
-                  {/* Login Form */}
-                  <form onSubmit={handleSubmit} className="space-y-3">
+                  {/* Login / Sign Up Form */}
+                  <form onSubmit={handleEmailAuth} className="space-y-3">
+                    {isSignUp && (
+                      <label className="block space-y-1">
+                        <span className="text-xs font-semibold text-ink">Full Name</span>
+                        <div className="relative">
+                          <UserIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                          <input
+                            type="text"
+                            value={fullName}
+                            onChange={(e) => setFullName(e.target.value)}
+                            placeholder="Aarav Patel"
+                            className="w-full rounded-xl border border-line-strong bg-white py-2 pr-3 pl-9 text-sm text-ink placeholder:text-ink-muted focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                          />
+                        </div>
+                      </label>
+                    )}
+
                     <label className="block space-y-1">
                       <span className="text-xs font-semibold text-ink">
                         {role === 'student'
-                          ? 'University Email or Enrollment No.'
+                          ? 'University Email'
                           : 'Official Admin Email'}
                       </span>
                       <div className="relative">
                         <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                         <input
-                          type="text"
+                          type="email"
                           value={identifier}
                           onChange={(e) => setIdentifier(e.target.value)}
                           placeholder={
@@ -246,7 +386,7 @@ export function LoginPage({
                         type="button"
                         onClick={() =>
                           setError(
-                            'Password reset connects to university SSO/email once backend auth is enabled.'
+                            'Use Google Sign-In or contact IT Cell to reset your password.'
                           )
                         }
                         className="font-semibold text-brand-700 hover:underline"
@@ -263,9 +403,14 @@ export function LoginPage({
 
                     <button
                       type="submit"
-                      className="btn-pill-primary flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold"
+                      disabled={loading}
+                      className="btn-pill-primary flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold disabled:opacity-60"
                     >
-                      Sign in as {role === 'student' ? 'Student' : 'Admin'}
+                      {loading
+                        ? 'Signing in...'
+                        : isSignUp
+                        ? 'Create Student Account'
+                        : `Sign in as ${role === 'student' ? 'Student' : 'Admin'}`}
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   </form>
@@ -283,15 +428,9 @@ export function LoginPage({
                   <div className="grid grid-cols-3 gap-2">
                     <button
                       type="button"
-                      onClick={() =>
-                        onLogin({
-                          role,
-                          identifier:
-                            role === 'student' ? defaultEmail : 'admin@aiher.edu.in',
-                          signedInAt: new Date().toISOString(),
-                        })
-                      }
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper"
+                      disabled={loading}
+                      onClick={() => handleOAuth('google')}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper disabled:opacity-60"
                     >
                       <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                         <path
@@ -316,15 +455,9 @@ export function LoginPage({
 
                     <button
                       type="button"
-                      onClick={() =>
-                        onLogin({
-                          role,
-                          identifier:
-                            role === 'student' ? defaultEmail : 'admin@aiher.edu.in',
-                          signedInAt: new Date().toISOString(),
-                        })
-                      }
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper"
+                      disabled={loading}
+                      onClick={() => handleOAuth('microsoft')}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper disabled:opacity-60"
                     >
                       <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 21 21" aria-hidden="true">
                         <rect x="1" y="1" width="9" height="9" fill="#F25022" />
@@ -337,15 +470,9 @@ export function LoginPage({
 
                     <button
                       type="button"
-                      onClick={() =>
-                        onLogin({
-                          role,
-                          identifier:
-                            role === 'student' ? defaultEmail : 'admin@aiher.edu.in',
-                          signedInAt: new Date().toISOString(),
-                        })
-                      }
-                      className="flex items-center justify-center gap-1 rounded-xl border border-brand-200 bg-brand-50/70 px-2 py-2 text-xs font-semibold text-brand-800 transition hover:border-brand-400 hover:bg-brand-100"
+                      disabled={loading}
+                      onClick={() => handleOAuth('microsoft')}
+                      className="flex items-center justify-center gap-1 rounded-xl border border-brand-200 bg-brand-50/70 px-2 py-2 text-xs font-semibold text-brand-800 transition hover:border-brand-400 hover:bg-brand-100 disabled:opacity-60"
                     >
                       <GraduationCap className="h-3.5 w-3.5 shrink-0" />
                       SSO
@@ -353,7 +480,9 @@ export function LoginPage({
                   </div>
 
                   <p className="text-center text-[10.5px] text-ink-muted">
-                    Demo mode · Real OAuth connects before production
+                    {isFirebaseConfigured
+                      ? 'Secured with Firebase Auth · Welcome email sent on first login'
+                      : 'Demo mode · Add Firebase keys in .env to enable live auth'}
                   </p>
                 </div>
               </div>

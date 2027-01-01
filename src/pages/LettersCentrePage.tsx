@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { LETTER_CATEGORIES, formatTodayISO } from '../data/mockData';
+import { uploadPdfToCloudinary } from '../lib/cloudinary';
 import type {
   ApplicationRecord,
   LetterCategoryId,
@@ -49,6 +50,8 @@ export function LettersCentrePage({
   const [reason, setReason] = useState(editingDraft?.reason ?? '');
   const [body, setBody] = useState(editingDraft?.body ?? category.templates[0].draftBody);
   const [attachmentName, setAttachmentName] = useState(editingDraft?.attachmentName ?? '');
+  const [attachmentUrl, setAttachmentUrl] = useState(editingDraft?.attachmentUrl ?? '');
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
   const [formError, setFormError] = useState('');
 
@@ -61,6 +64,7 @@ export function LettersCentrePage({
       setReason(editingDraft.reason);
       setBody(editingDraft.body);
       setAttachmentName(editingDraft.attachmentName ?? '');
+      setAttachmentUrl(editingDraft.attachmentUrl ?? '');
       setFormError('');
     }
   }, [editingDraft]);
@@ -75,6 +79,7 @@ export function LettersCentrePage({
       setBody(cat.templates[0].draftBody);
       setReason('');
       setAttachmentName('');
+      setAttachmentUrl('');
     }
   }, [initialCategory, editingDraft]);
 
@@ -138,6 +143,7 @@ export function LettersCentrePage({
       body,
       recipient,
       attachmentName: attachmentName || undefined,
+      attachmentUrl: attachmentUrl || undefined,
       mode,
     });
     if (mode === 'submit') {
@@ -316,23 +322,49 @@ export function LettersCentrePage({
                 <FileUp className="h-4 w-4 text-brand-600" />
                 <div className="text-xs">
                   <div className="font-semibold text-ink">
-                    {attachmentName ? attachmentName : 'Attach supporting file (optional)'}
+                    {uploadingFile
+                      ? 'Uploading to Cloudinary...'
+                      : attachmentName
+                      ? attachmentName
+                      : 'Attach supporting file (optional)'}
                   </div>
                   <div className="text-ink-muted">
-                    PDF, JPG, or PNG — demo stores filename only (no upload server).
+                    {import.meta.env.VITE_CLOUDINARY_CLOUD_NAME
+                      ? 'PDF, JPG, or PNG — uploaded securely to Cloudinary.'
+                      : 'PDF, JPG, or PNG — demo stores filename only.'}
                   </div>
                 </div>
               </div>
               <span className="inline-flex items-center justify-center rounded-full border border-line-strong bg-white px-3 py-1 text-xs font-medium text-ink">
-                Choose File
+                {uploadingFile ? 'Uploading...' : 'Choose File'}
               </span>
               <input
                 type="file"
                 className="sr-only"
                 accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                onChange={(e) => {
+                disabled={uploadingFile}
+                onChange={async (e) => {
                   const file = e.target.files?.[0];
-                  if (file) setAttachmentName(file.name);
+                  if (!file) return;
+                  setAttachmentName(file.name);
+                  if (import.meta.env.VITE_CLOUDINARY_CLOUD_NAME) {
+                    setUploadingFile(true);
+                    setFormError('');
+                    try {
+                      const uploaded = await uploadPdfToCloudinary(
+                        file,
+                        'aiher-studentconnect/attachments',
+                        file.name
+                      );
+                      setAttachmentUrl(uploaded.secureUrl);
+                    } catch {
+                      setFormError(
+                        'Could not upload file to Cloudinary. Check your preset/network or submit without cloud file.'
+                      );
+                    } finally {
+                      setUploadingFile(false);
+                    }
+                  }
                 }}
               />
             </label>

@@ -281,7 +281,18 @@ export function ApplicationsPage({
                 <div>
                   <dt className="font-mono-tag text-[10px] uppercase text-ink-muted">Attachment</dt>
                   <dd className="mt-0.5 truncate font-medium text-ink">
-                    {selectedApp.attachmentName ?? 'None'}
+                    {selectedApp.attachmentUrl ? (
+                      <a
+                        href={selectedApp.attachmentUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-brand-700 underline hover:text-brand-900"
+                      >
+                        {selectedApp.attachmentName || 'View PDF ↗'}
+                      </a>
+                    ) : (
+                      selectedApp.attachmentName ?? 'None'
+                    )}
                   </dd>
                 </div>
               </dl>

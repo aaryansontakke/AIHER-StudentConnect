@@ -1171,6 +1171,24 @@ export function AdminDashboardPage({
                 {reviewApp.body}
               </div>
 
+              {(reviewApp.attachmentUrl || reviewApp.attachmentName) && (
+                <div className="flex items-center justify-between rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs">
+                  <span className="truncate font-medium text-ink">
+                    Attachment: {reviewApp.attachmentName || 'Uploaded Document'}
+                  </span>
+                  {reviewApp.attachmentUrl && (
+                    <a
+                      href={reviewApp.attachmentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="shrink-0 font-semibold text-brand-700 underline hover:text-brand-900"
+                    >
+                      Open PDF ↗
+                    </a>
+                  )}
+                </div>
+              )}
+
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-ink">
                   Official Remark (visible to student)

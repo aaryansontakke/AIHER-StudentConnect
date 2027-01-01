@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from './lib/firebase';
+import { buildWelcomeEmailHtml, sendPortalEmail } from './lib/emailTemplates';
+import { formatTimestampNow } from './data/mockData';
 import { NAV_ITEMS, PortalShell } from './components/PortalShell';
 import { LogoTransitionLoader } from './components/LogoTransitionLoader';
 import { HelpdeskWidget } from './components/HelpdeskWidget';
@@ -20,7 +25,6 @@ import type { ApplicationRecord, LetterCategoryId, NavRoute } from './types';
 const IDLE_TIMEOUT_SECONDS = 120;
 
 export default function App() {
-  const store = usePortalStore();
   const [route, setRoute] = useState<NavRoute>('dashboard');
   const [letterCategory, setLetterCategory] = useState<LetterCategoryId>('academic');
   const [editingDraft, setEditingDraft] = useState<ApplicationRecord | null>(null);
@@ -28,6 +32,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [helpdeskOpen, setHelpdeskOpen] = useState(false);
   const [session, setSession] = useState<AuthSession | null>(() => {
+    if (isFirebaseConfigured) return null;
     try {
       const saved = window.localStorage.getItem('aiher-demo-session');
       return saved ? (JSON.parse(saved) as AuthSession) : null;
@@ -35,6 +40,8 @@ export default function App() {
       return null;
     }
   });
+  const [authReady, setAuthReady] = useState(!isFirebaseConfigured);
+  const store = usePortalStore(session?.uid, session?.role);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState<number>(IDLE_TIMEOUT_SECONDS);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [transitionLabel, setTransitionLabel] = useState<string>('Dashboard');
@@ -47,25 +54,135 @@ export default function App() {
     };
   }, []);
 
-  const handleLogin = (nextSession: AuthSession) => {
-    setSession(nextSession);
-    try {
-      window.localStorage.setItem('aiher-demo-session', JSON.stringify(nextSession));
-    } catch {
-      // ignore storage errors
+  // Sync Firebase Auth session across reloads
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth || !db) {
+      setAuthReady(true);
+      return;
     }
-    const targetRoute: NavRoute = nextSession.role === 'admin' ? 'admin' : 'dashboard';
+
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setSession(null);
+        setAuthReady(true);
+        return;
+      }
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        const profileSnap = await getDoc(doc(db!, 'profiles', user.uid));
+        const profileData = profileSnap.exists()
+          ? (profileSnap.data() as { role?: 'student' | 'admin' })
+          : null;
+        const resolvedRole: 'student' | 'admin' =
+          tokenResult.claims.admin === true || profileData?.role === 'admin'
+            ? 'admin'
+            : 'student';
+
+        setSession((prev) => ({
+          uid: user.uid,
+          role: prev?.uid === user.uid ? prev.role : resolvedRole,
+          identifier: user.email || '',
+          displayName: user.displayName || undefined,
+          signedInAt: prev?.signedInAt ?? new Date().toISOString(),
+        }));
+        if (resolvedRole === 'admin') {
+          setRoute((r) => (r === 'dashboard' ? 'admin' : r));
+        }
+      } catch {
+        setSession({
+          uid: user.uid,
+          role: 'student',
+          identifier: user.email || '',
+          displayName: user.displayName || undefined,
+          signedInAt: new Date().toISOString(),
+        });
+      } finally {
+        setAuthReady(true);
+      }
+    });
+
+    return () => unsub();
+  }, []);
+
+  const handleLogin = async (
+    nextSession: AuthSession,
+    firebaseUser?: FirebaseUser
+  ) => {
+    let resolvedRole = nextSession.role;
+
+    if (isFirebaseConfigured && firebaseUser && db) {
+      const profileRef = doc(db, 'profiles', firebaseUser.uid);
+      const snap = await getDoc(profileRef);
+      const tokenResult = await firebaseUser.getIdTokenResult();
+
+      if (!snap.exists()) {
+        const displayName =
+          nextSession.displayName ||
+          firebaseUser.displayName ||
+          firebaseUser.email?.split('@')[0] ||
+          'AIHER Student';
+        await setDoc(profileRef, {
+          uid: firebaseUser.uid,
+          role: 'student',
+          name: displayName,
+          email: firebaseUser.email || nextSession.identifier,
+          enrollmentNo: `AIHER-${firebaseUser.uid.slice(0, 8).toUpperCase()}`,
+          department: 'Faculty of Engineering and Technology',
+          program: 'B.Tech / Postgraduate',
+          semester: 'Current Semester',
+          academicYear: '2026–2027',
+          phone: '',
+          mentor: 'Research Coordinator / Advisor',
+          advisorNote: 'Live Firestore profile synced with Firebase Auth.',
+          createdAt: formatTimestampNow(),
+          updatedAt: formatTimestampNow(),
+        });
+
+        if (firebaseUser.email) {
+          void sendPortalEmail({
+            to: firebaseUser.email,
+            subject: 'Welcome to AIHER StudentConnect!',
+            html: buildWelcomeEmailHtml({
+              name: displayName,
+              email: firebaseUser.email,
+              portalUrl: window.location.origin,
+            }),
+          });
+        }
+        resolvedRole = 'student';
+      } else {
+        const data = snap.data() as { role?: 'student' | 'admin' };
+        const isTrueAdmin =
+          tokenResult.claims.admin === true || data.role === 'admin';
+        resolvedRole =
+          nextSession.role === 'admin' && isTrueAdmin ? 'admin' : isTrueAdmin ? 'admin' : 'student';
+      }
+    }
+
+    const finalSession: AuthSession = { ...nextSession, role: resolvedRole };
+    setSession(finalSession);
+    if (!isFirebaseConfigured) {
+      try {
+        window.localStorage.setItem(
+          'aiher-demo-session',
+          JSON.stringify(finalSession)
+        );
+      } catch {
+        // ignore storage errors
+      }
+    }
+    const targetRoute: NavRoute = resolvedRole === 'admin' ? 'admin' : 'dashboard';
     setRoute(targetRoute);
-    setTransitionLabel(nextSession.role === 'admin' ? 'Admin Console' : 'Dashboard');
+    setTransitionLabel(resolvedRole === 'admin' ? 'Admin Console' : 'Dashboard');
     setIsTransitioning(true);
     if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current);
     transitionTimerRef.current = window.setTimeout(() => {
       setIsTransitioning(false);
     }, 520);
     showToast(
-      nextSession.role === 'admin'
-        ? 'Signed in as Admin / Faculty (demo preview).'
-        : 'Welcome back! Signed in as Student.'
+      resolvedRole === 'admin'
+        ? 'Signed in to Admin Console.'
+        : 'Welcome to AIHER StudentConnect!'
     );
   };
 
@@ -73,6 +190,9 @@ export default function App() {
     setHelpdeskOpen(false);
     setSession(null);
     setIdleSecondsLeft(IDLE_TIMEOUT_SECONDS);
+    if (isFirebaseConfigured && auth) {
+      void signOut(auth);
+    }
     try {
       window.localStorage.removeItem('aiher-demo-session');
     } catch {
@@ -193,6 +313,10 @@ export default function App() {
     const found = store.applications.find((a) => a.id === appId);
     if (found) inspectApplication(found);
   };
+
+  if (!authReady) {
+    return <LogoTransitionLoader active label="AIHER StudentConnect" />;
+  }
 
   if (!session) {
     return (

@@ -31,6 +31,8 @@ export type LetterCategoryId =
   | 'other';
 
 export interface StudentProfile {
+  uid?: string;
+  role?: 'student' | 'admin';
   name: string;
   enrollmentNo: string;
   department: string;
@@ -41,7 +43,7 @@ export interface StudentProfile {
   phone: string;
   mentor: string;
   advisorNote: string;
-  isDemoData: true;
+  isDemoData?: boolean;
 }
 
 export interface LetterCategoryConfig {
@@ -70,6 +72,9 @@ export interface StatusHistoryEntry {
 
 export interface ApplicationRecord {
   id: string;
+  studentId?: string;
+  studentName?: string;
+  studentEmail?: string;
   category: LetterCategoryId;
   subType: string;
   subject: string;
@@ -77,6 +82,7 @@ export interface ApplicationRecord {
   body: string;
   recipient: string;
   attachmentName?: string;
+  attachmentUrl?: string;
   submittedDate: string;
   lastUpdated: string;
   status: ApplicationStatus;
@@ -86,6 +92,7 @@ export interface ApplicationRecord {
 
 export interface NotificationItem {
   id: string;
+  targetUserId?: string;
   title: string;
   message: string;
   category: 'Application' | 'Document' | 'Announcement' | 'Reminder';
@@ -131,6 +138,7 @@ export interface PortalDynamicConfig {
 
 export interface PublicationItem {
   id: string;
+  studentId?: string;
   title: string;
   venue: string;
   type: 'Journal Paper' | 'Conference Paper' | 'Patent / IP' | 'Book Chapter';
@@ -142,6 +150,7 @@ export interface PublicationItem {
 
 export interface GrievanceItem {
   id: string;
+  studentId?: string;
   topic: string;
   category: 'Academic' | 'Examination' | 'Facilities' | 'Hostel / Campus' | 'Other';
   summary: string;

@@ -1,0 +1,440 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: profiles
+    // Document ID: {userId} (matches Firebase Auth UID)
+    // Fields:
+    //   - name: string (required, 1..120 chars)
+    //   - email: string (required, valid email format, <= 254 chars)
+    //   - role: string (required, 'student' | 'admin'; immutable for non-admins)
+    //   - phone: string (optional, <= 30 chars)
+    //   - department: string (optional, <= 120 chars)
+    //   - semester: string (optional, <= 40 chars)
+    //   - enrollmentNo: string (optional, <= 60 chars)
+    //   - program: string (optional, <= 120 chars)
+    //   - academicYear: string (optional, <= 40 chars)
+    //   - mentor: string (optional, <= 120 chars)
+    //   - advisorNote: string (optional, <= 1000 chars)
+    //   - createdAt: timestamp (optional, immutable if set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: applications
+    // Document ID: {appId}
+    // Fields:
+    //   - id: string (optional, <= 80 chars)
+    //   - studentId: string (required, matches creator UID, immutable)
+    //   - category: string (required, 'academic' | 'leave' | 'permission' | 'document' | 'financial' | 'other')
+    //   - subType: string (required, 1..120 chars)
+    //   - subject: string (required, 1..200 chars)
+    //   - reason: string (required, 0..2000 chars)
+    //   - body: string (required, 0..10000 chars)
+    //   - recipient: string (required, 1..200 chars)
+    //   - attachmentName: string (optional, <= 255 chars)
+    //   - submittedDate: string (required, <= 40 chars)
+    //   - lastUpdated: string (required, <= 40 chars)
+    //   - status: string (required, 'Draft' | 'Submitted' | 'Under Review' | 'Awaiting Clarification' | 'Approved' | 'Rejected' | 'Completed')
+    //   - history: list (required, <= 50 entries)
+    //   - lastRemark: string (optional, <= 1000 chars)
+    //   - isExampleRecord: bool (optional)
+    //   - createdAt: timestamp (optional, immutable if set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: publications
+    // Document ID: {pubId}
+    // Fields:
+    //   - id: string (optional, <= 80 chars)
+    //   - studentId: string (required, matches creator UID, immutable)
+    //   - title: string (required, 1..300 chars)
+    //   - venue: string (required, 1..200 chars)
+    //   - type: string (required, 'Journal Paper' | 'Conference Paper' | 'Patent / IP' | 'Book Chapter')
+    //   - authors: string (required, 1..500 chars)
+    //   - submittedDate: string (required, <= 40 chars)
+    //   - status: string (required, 'Draft' | 'Submitted' | 'Under Review' | 'Approved')
+    //   - doiOrRef: string (required, 0..200 chars)
+    //   - createdAt: timestamp (optional, immutable if set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: grievances
+    // Document ID: {grvId}
+    // Fields:
+    //   - id: string (optional, <= 80 chars)
+    //   - studentId: string (required, matches creator UID, immutable)
+    //   - topic: string (required, 1..200 chars)
+    //   - category: string (required, 'Academic' | 'Examination' | 'Facilities' | 'Hostel / Campus' | 'Other')
+    //   - summary: string (required, 1..3000 chars)
+    //   - submittedDate: string (required, <= 40 chars)
+    //   - status: string (required, 'Submitted' | 'Under Review' | 'Awaiting Clarification' | 'Completed')
+    //   - lastRemark: string (required, 0..1000 chars)
+    //   - createdAt: timestamp (optional, immutable if set)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: notifications
+    // Document ID: {notifId}
+    // Fields:
+    //   - id: string (optional, <= 80 chars)
+    //   - targetUserId: string (required, UID or 'all', immutable)
+    //   - title: string (required, 1..200 chars)
+    //   - message: string (required, 1..2000 chars)
+    //   - category: string (required, 'Application' | 'Document' | 'Announcement' | 'Reminder')
+    //   - timestamp: string (required, <= 60 chars)
+    //   - read: bool (required)
+    //   - linkedAppId: string (optional, <= 80 chars)
+    //   - fromAdmin: bool (optional)
+    //   - isOnAir: bool (optional)
+    //   - createdAt: timestamp (optional, immutable if set)
+    //
+    // Collection: portal_config
+    // Document ID: {docId}
+    // Fields:
+    //   - Dynamic portal configuration maps/lists managed by admins.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.admin == true ||
+        (exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidString(data, field, minLen, maxLen) {
+      return field in data &&
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen
+      );
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isCreatedAtUnchanged() {
+      return !('createdAt' in resource.data) ||
+        ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update)
+    // ===============================================================
+
+    function isValidProfile(data) {
+      return hasRequiredFields(['name', 'email', 'role']) &&
+        hasOnlyAllowedFields([
+          'name', 'email', 'role', 'phone', 'department', 'semester',
+          'enrollmentNo', 'program', 'academicYear', 'mentor', 'advisorNote',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data, 'name', 1, 120) &&
+        isValidEmail(data.email) &&
+        data.role in ['student', 'admin'] &&
+        isValidOptionalString(data, 'phone', 0, 30) &&
+        isValidOptionalString(data, 'department', 0, 120) &&
+        isValidOptionalString(data, 'semester', 0, 40) &&
+        isValidOptionalString(data, 'enrollmentNo', 0, 60) &&
+        isValidOptionalString(data, 'program', 0, 120) &&
+        isValidOptionalString(data, 'academicYear', 0, 40) &&
+        isValidOptionalString(data, 'mentor', 0, 120) &&
+        isValidOptionalString(data, 'advisorNote', 0, 1000) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidApplication(data) {
+      return hasRequiredFields([
+          'studentId', 'category', 'subType', 'subject', 'reason',
+          'body', 'recipient', 'submittedDate', 'lastUpdated', 'status', 'history'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'studentId', 'category', 'subType', 'subject', 'reason',
+          'body', 'recipient', 'attachmentName', 'submittedDate', 'lastUpdated',
+          'status', 'history', 'lastRemark', 'isExampleRecord',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data, 'studentId', 1, 128) &&
+        data.category in ['academic', 'leave', 'permission', 'document', 'financial', 'other'] &&
+        isValidString(data, 'subType', 1, 120) &&
+        isValidString(data, 'subject', 1, 200) &&
+        isValidString(data, 'reason', 0, 2000) &&
+        isValidString(data, 'body', 0, 10000) &&
+        isValidString(data, 'recipient', 1, 200) &&
+        isValidOptionalString(data, 'id', 1, 80) &&
+        isValidOptionalString(data, 'attachmentName', 0, 255) &&
+        isValidString(data, 'submittedDate', 1, 40) &&
+        isValidString(data, 'lastUpdated', 1, 40) &&
+        data.status in [
+          'Draft', 'Submitted', 'Under Review', 'Awaiting Clarification',
+          'Approved', 'Rejected', 'Completed'
+        ] &&
+        data.history is list &&
+        data.history.size() <= 50 &&
+        isValidOptionalString(data, 'lastRemark', 0, 1000) &&
+        isValidOptionalBool(data, 'isExampleRecord') &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidPublication(data) {
+      return hasRequiredFields([
+          'studentId', 'title', 'venue', 'type', 'authors',
+          'submittedDate', 'status', 'doiOrRef'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'studentId', 'title', 'venue', 'type', 'authors',
+          'submittedDate', 'status', 'doiOrRef', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOptionalString(data, 'id', 1, 80) &&
+        isValidString(data, 'studentId', 1, 128) &&
+        isValidString(data, 'title', 1, 300) &&
+        isValidString(data, 'venue', 1, 200) &&
+        data.type in ['Journal Paper', 'Conference Paper', 'Patent / IP', 'Book Chapter'] &&
+        isValidString(data, 'authors', 1, 500) &&
+        isValidString(data, 'submittedDate', 1, 40) &&
+        data.status in ['Draft', 'Submitted', 'Under Review', 'Approved'] &&
+        isValidString(data, 'doiOrRef', 0, 200) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidGrievance(data) {
+      return hasRequiredFields([
+          'studentId', 'topic', 'category', 'summary',
+          'submittedDate', 'status', 'lastRemark'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'studentId', 'topic', 'category', 'summary',
+          'submittedDate', 'status', 'lastRemark', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidOptionalString(data, 'id', 1, 80) &&
+        isValidString(data, 'studentId', 1, 128) &&
+        isValidString(data, 'topic', 1, 200) &&
+        data.category in ['Academic', 'Examination', 'Facilities', 'Hostel / Campus', 'Other'] &&
+        isValidString(data, 'summary', 1, 3000) &&
+        isValidString(data, 'submittedDate', 1, 40) &&
+        data.status in ['Submitted', 'Under Review', 'Awaiting Clarification', 'Completed'] &&
+        isValidString(data, 'lastRemark', 0, 1000) &&
+        isValidOptionalTimestamp(data, 'createdAt') &&
+        isValidOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidNotification(data) {
+      return hasRequiredFields([
+          'targetUserId', 'title', 'message', 'category', 'timestamp', 'read'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id', 'targetUserId', 'title', 'message', 'category', 'timestamp',
+          'read', 'linkedAppId', 'fromAdmin', 'isOnAir', 'createdAt'
+        ]) &&
+        isValidOptionalString(data, 'id', 1, 80) &&
+        isValidString(data, 'targetUserId', 1, 128) &&
+        isValidString(data, 'title', 1, 200) &&
+        isValidString(data, 'message', 1, 2000) &&
+        data.category in ['Application', 'Document', 'Announcement', 'Reminder'] &&
+        isValidString(data, 'timestamp', 1, 60) &&
+        data.read is bool &&
+        isValidOptionalString(data, 'linkedAppId', 0, 80) &&
+        isValidOptionalBool(data, 'fromAdmin') &&
+        isValidOptionalBool(data, 'isOnAir') &&
+        isValidOptionalTimestamp(data, 'createdAt');
+    }
+
+    function isValidPortalConfig(data) {
+      return data is map && data.keys().size() > 0 && data.keys().size() <= 30;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Profiles
+    match /profiles/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidProfile(request.resource.data) &&
+        (
+          (isOwner(userId) &&
+           request.resource.data.role == 'student' &&
+           request.resource.data.keys().hasOnly([
+             'name', 'phone', 'department', 'semester', 'email', 'role', 'createdAt', 'updatedAt'
+           ])) ||
+          isAdmin()
+        );
+
+      allow update: if isAuthenticated() &&
+        isValidProfile(request.resource.data) &&
+        isCreatedAtUnchanged() &&
+        (
+          (isOwner(userId) &&
+           request.resource.data.role == resource.data.role &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+             'name', 'phone', 'department', 'semester', 'email', 'updatedAt'
+           ])) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 2. Applications
+    match /applications/{appId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.studentId == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        isValidApplication(request.resource.data) &&
+        request.resource.data.studentId == request.auth.uid &&
+        request.resource.data.status in ['Draft', 'Submitted'];
+
+      allow update: if isAuthenticated() &&
+        isValidApplication(request.resource.data) &&
+        areImmutableFieldsUnchanged(['studentId']) &&
+        isCreatedAtUnchanged() &&
+        (
+          (resource.data.studentId == request.auth.uid &&
+           (
+             (resource.data.status == 'Draft' &&
+              request.resource.data.status in ['Draft', 'Submitted']) ||
+             (resource.data.status == 'Awaiting Clarification' &&
+              request.resource.data.status in ['Submitted', 'Awaiting Clarification'])
+           )) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin() ||
+        (isAuthenticated() &&
+         resource.data.studentId == request.auth.uid &&
+         resource.data.status == 'Draft');
+    }
+
+    // 3. Publications
+    match /publications/{pubId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.studentId == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        isValidPublication(request.resource.data) &&
+        request.resource.data.studentId == request.auth.uid &&
+        request.resource.data.status in ['Draft', 'Submitted'];
+
+      allow update: if isAuthenticated() &&
+        isValidPublication(request.resource.data) &&
+        areImmutableFieldsUnchanged(['studentId']) &&
+        isCreatedAtUnchanged() &&
+        (
+          (resource.data.studentId == request.auth.uid &&
+           resource.data.status in ['Draft', 'Submitted'] &&
+           request.resource.data.status in ['Draft', 'Submitted']) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin() ||
+        (isAuthenticated() &&
+         resource.data.studentId == request.auth.uid &&
+         resource.data.status == 'Draft');
+    }
+
+    // 4. Grievances
+    match /grievances/{grvId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() && resource.data.studentId == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        isValidGrievance(request.resource.data) &&
+        request.resource.data.studentId == request.auth.uid &&
+        request.resource.data.status == 'Submitted';
+
+      allow update: if isAdmin() &&
+        isValidGrievance(request.resource.data) &&
+        areImmutableFieldsUnchanged(['studentId', 'topic', 'category', 'summary', 'submittedDate']) &&
+        isCreatedAtUnchanged() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'lastRemark', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin();
+    }
+
+    // 5. Notifications
+    match /notifications/{notifId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() &&
+         (resource.data.targetUserId == request.auth.uid ||
+          resource.data.targetUserId == 'all'));
+
+      allow create: if isAdmin() && isValidNotification(request.resource.data);
+
+      allow update: if isAuthenticated() &&
+        isValidNotification(request.resource.data) &&
+        areImmutableFieldsUnchanged(['targetUserId']) &&
+        isCreatedAtUnchanged() &&
+        (
+          (resource.data.targetUserId == request.auth.uid &&
+           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'isOnAir'])) ||
+          isAdmin()
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 6. Portal Configuration
+    match /portal_config/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidPortalConfig(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
