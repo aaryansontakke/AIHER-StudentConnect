@@ -44,6 +44,7 @@ const ACTION_ICONS: Record<string, typeof FilePlus2> = {
 
 export function DashboardPage({
   profile,
+  photoURL,
   applications,
   notifications,
   quickActionsConfig,
@@ -53,6 +54,7 @@ export function DashboardPage({
   onOpenHelpdesk,
 }: {
   profile: StudentProfile;
+  photoURL?: string;
   applications: ApplicationRecord[];
   notifications: NotificationItem[];
   quickActionsConfig: QuickActionConfig[];
@@ -100,7 +102,7 @@ export function DashboardPage({
       <section className="grid gap-6 lg:grid-cols-12 lg:items-center">
         <div className="space-y-5 lg:col-span-7">
           <MonoTag>FOR AIHER STUDENTS · FIRST DRAFT</MonoTag>
-          <h1 className="font-display text-4xl font-bold leading-[1.06] tracking-tight text-ink sm:text-5xl">
+          <h1 className="font-display text-3xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl">
             WELCOME BACK,{' '}
             <span className="text-brand-600">{firstName.toUpperCase()}.</span>
             <br />
@@ -132,21 +134,30 @@ export function DashboardPage({
         </div>
 
         {/* Profile Summary Card with editorial corner bracket accent */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <div className="corner-frame">
             <div className="surface-card relative overflow-hidden">
               <div className="adani-spectrum-bar h-1.5 w-full" />
               <div className="relative z-10 p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-[1.5px] border-ink bg-brand-600 font-display text-lg font-bold text-white shadow-[0_3px_0_#16141f]">
-                    {profile.name
-                      .split(' ')
-                      .map((p) => p[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  </div>
+                  {photoURL ? (
+                    <img
+                      src={photoURL}
+                      alt={profile.name}
+                      referrerPolicy="no-referrer"
+                      className="h-12 w-12 shrink-0 rounded-2xl border-[1.5px] border-ink object-cover shadow-[0_3px_0_#16141f]"
+                    />
+                  ) : (
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-[1.5px] border-ink bg-brand-600 font-display text-lg font-bold text-white shadow-[0_3px_0_#16141f]">
+                      {profile.name
+                        .split(' ')
+                        .map((p) => p[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <div className="font-mono-tag text-[10px] font-medium uppercase text-brand-700">
                       Student Profile · Demo

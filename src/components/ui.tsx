@@ -99,9 +99,13 @@ export function ToastBanner({
 }) {
   if (!message) return null;
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-2.5 rounded-2xl border-[1.5px] border-ink bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_4px_0_#16141f]">
+    <div
+      className="helpdesk-window-open fixed top-20 right-4 z-[60] flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-2xl border-[1.5px] border-ink bg-white px-4 py-3 text-xs font-medium text-ink shadow-[0_8px_24px_-8px_rgba(22,20,31,0.32),0_3px_0_#16141f] sm:right-6 sm:max-w-sm sm:text-sm print:hidden"
+      role="status"
+      aria-live="polite"
+    >
       <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-600" />
-      <span className="flex-1">{message}</span>
+      <span className="flex-1 leading-snug">{message}</span>
       <button
         type="button"
         onClick={onDismiss}

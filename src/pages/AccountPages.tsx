@@ -105,9 +105,11 @@ export function NotificationsPage({
 
 export function ProfilePage({
   profile,
+  photoURL,
   onSaveProfile,
 }: {
   profile: StudentProfile;
+  photoURL?: string;
   onSaveProfile: (patch: Partial<Omit<StudentProfile, 'isDemoData'>>) => void;
 }) {
   const [name, setName] = useState(profile.name);
@@ -132,14 +134,23 @@ export function ProfilePage({
 
       <form onSubmit={handleSubmit} className="surface-card max-w-3xl space-y-5 p-6">
         <div className="flex items-center gap-4 border-b border-line pb-5">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-[1.5px] border-ink bg-brand-600 font-display text-xl font-bold text-white shadow-[0_3px_0_#16141f]">
-            {name
-              .split(' ')
-              .map((p) => p[0])
-              .join('')
-              .slice(0, 2)
-              .toUpperCase()}
-          </div>
+          {photoURL ? (
+            <img
+              src={photoURL}
+              alt={profile.name}
+              referrerPolicy="no-referrer"
+              className="h-14 w-14 rounded-2xl border-[1.5px] border-ink object-cover shadow-[0_3px_0_#16141f]"
+            />
+          ) : (
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-[1.5px] border-ink bg-brand-600 font-display text-xl font-bold text-white shadow-[0_3px_0_#16141f]">
+              {name
+                .split(' ')
+                .map((p) => p[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase()}
+            </div>
+          )}
           <div>
             <div className="font-display text-lg font-bold text-ink">{profile.name}</div>
             <div className="font-mono-tag text-xs text-brand-700">{profile.enrollmentNo}</div>

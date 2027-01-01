@@ -286,6 +286,11 @@ export default function App() {
   const adminUnreadCount = store.notifications.filter((n) => !n.read && n.fromAdmin).length;
   const onAirNotice =
     store.notifications.find((n) => !n.read && n.fromAdmin && n.isOnAir) ?? null;
+  const latestNotice =
+    store.notifications.find((n) => !n.read && n.fromAdmin) ??
+    store.notifications.find((n) => !n.read) ??
+    store.notifications[0] ??
+    null;
   const pendingCount = store.applications.filter((a) =>
     ['Submitted', 'Under Review', 'Awaiting Clarification'].includes(a.status)
   ).length;
@@ -358,6 +363,7 @@ export default function App() {
         userRole={session.role}
         idleSecondsLeft={idleSecondsLeft}
         onAirNotice={onAirNotice}
+        latestNotice={latestNotice}
         onDismissOnAir={store.dismissOnAirNotification}
         adminUnreadCount={adminUnreadCount}
       >
@@ -400,6 +406,7 @@ export default function App() {
         {route === 'dashboard' && (
           <DashboardPage
             profile={store.profile}
+            photoURL={session.photoURL}
             applications={store.applications}
             notifications={store.notifications}
             quickActionsConfig={store.portalConfig.quickActions}
@@ -501,6 +508,7 @@ export default function App() {
         {route === 'profile' && (
           <ProfilePage
             profile={store.profile}
+            photoURL={session.photoURL}
             onSaveProfile={(patch) => {
               store.updateProfile(patch);
               showToast('Demo profile updated. New letters will prefill these details.');

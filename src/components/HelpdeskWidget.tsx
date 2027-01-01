@@ -15,7 +15,21 @@ const PROMPTS = [
   'Evening lab access?',
 ];
 
-function buildMockReply(question: string): ChatMessage {
+function inferCategory(text: string): LetterCategoryId | undefined {
+  const q = text.toLowerCase();
+  if (q.includes('bonafide') || q.includes('document') || q.includes('lor') || q.includes('transcript')) {
+    return 'document';
+  }
+  if (q.includes('leave') || q.includes('medical') || q.includes('on-duty')) {
+    return 'leave';
+  }
+  if (q.includes('lab') || q.includes('permission') || q.includes('visit')) {
+    return 'permission';
+  }
+  return undefined;
+}
+
+function buildFallbackReply(question: string): ChatMessage {
   const q = question.toLowerCase();
   if (q.includes('bonafide') || q.includes('document') || q.includes('lor')) {
     return {
@@ -46,7 +60,7 @@ function buildMockReply(question: string): ChatMessage {
   }
   return {
     role: 'assistant',
-    text: 'This first-draft AI Student Helpdesk answers locally using example guidance. Try asking about Bonafide Certificates, leave letters, lab permissions, or tracking applications.',
+    text: 'I am connected to the AIHER StudentConnect assistant (Gemini 2.5 Flash ready once GEMINI_API_KEY is set on Vercel). Ask me about Bonafide Certificates, leave letters, R&D forms, or tracking applications.',
     suggestedCategory: 'other',
   };
 }
@@ -65,10 +79,11 @@ export function HelpdeskWidget({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Hi! I’m the AIHER StudentConnect assistant. Ask me how to draft letters, request documents, or track applications.',
+      text: 'Hi! I’m the AIHER StudentConnect AI assistant. Ask me anything about letters, R&D publication forms, SGPA/CGPA, or campus requests.',
     },
   ]);
   const [input, setInput] = useState('');
+  const [thinking, setThinking] = useState(false);
   const [rendered, setRendered] = useState(open);
   const [showCallout, setShowCallout] = useState(true);
   const widgetRef = useRef<HTMLDivElement>(null);
@@ -76,9 +91,19 @@ export function HelpdeskWidget({
 
   useEffect(() => {
     if (open) {
+      setRendered(true);
       setShowCallout(false);
+      return;
     }
+    const timer = window.setTimeout(() => setRendered(false), 190);
+    return () => window.clearTimeout(timer);
   }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, thinking, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -104,26 +129,47 @@ export function HelpdeskWidget({
     };
   }, [open, onClose]);
 
-  useEffect(() => {
-    if (open) {
-      setRendered(true);
-      return;
-    }
-    const timer = window.setTimeout(() => setRendered(false), 190);
-    return () => window.clearTimeout(timer);
-  }, [open]);
-
-  useEffect(() => {
-    if (open) {
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, open]);
-
-  const sendPrompt = (text: string) => {
+  const sendPrompt = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    setMessages((prev) => [...prev, { role: 'user', text: trimmed }, buildMockReply(trimmed)]);
+    if (!trimmed || thinking) return;
+
+    const nextHistory: ChatMessage[] = [...messages, { role: 'user', text: trimmed }];
+    setMessages(nextHistory);
     setInput('');
+    setThinking(true);
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: nextHistory.map((m) => ({ role: m.role, text: m.text })),
+        }),
+      });
+
+      if (!res.ok) {
+        setMessages((prev) => [...prev, buildFallbackReply(trimmed)]);
+        return;
+      }
+
+      const data = (await res.json()) as { reply?: string };
+      if (data.reply) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            text: data.reply!,
+            suggestedCategory: inferCategory(trimmed),
+          },
+        ]);
+      } else {
+        setMessages((prev) => [...prev, buildFallbackReply(trimmed)]);
+      }
+    } catch {
+      setMessages((prev) => [...prev, buildFallbackReply(trimmed)]);
+    } finally {
+      setThinking(false);
+    }
   };
 
   return (
@@ -150,7 +196,7 @@ export function HelpdeskWidget({
                   AI Student Helpdesk
                 </div>
                 <div className="font-mono-tag text-[9px] uppercase text-ink-muted">
-                  Local Demo Assistant
+                  Powered by Gemini
                 </div>
               </div>
             </div>
@@ -183,7 +229,7 @@ export function HelpdeskWidget({
                       : 'border border-line bg-paper text-ink'
                   }`}
                 >
-                  <p>{msg.text}</p>
+                  <p className="whitespace-pre-wrap">{msg.text}</p>
                   {msg.suggestedCategory && (
                     <button
                       type="button"
@@ -205,6 +251,16 @@ export function HelpdeskWidget({
                 )}
               </div>
             ))}
+            {thinking && (
+              <div className="flex items-center gap-2 text-xs text-ink-muted">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-ink bg-brand-600 text-white">
+                  <Bot className="h-3.5 w-3.5 animate-pulse" />
+                </div>
+                <span className="rounded-2xl border border-line bg-paper px-3 py-2">
+                  Thinking...
+                </span>
+              </div>
+            )}
             <div ref={endRef} />
           </div>
 
@@ -214,7 +270,7 @@ export function HelpdeskWidget({
               <button
                 key={p}
                 type="button"
-                onClick={() => sendPrompt(p)}
+                onClick={() => void sendPrompt(p)}
                 className="shrink-0 rounded-full border border-line-strong bg-white px-2.5 py-1 text-[10.5px] font-medium text-ink-soft hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800"
               >
                 {p}
@@ -226,7 +282,7 @@ export function HelpdeskWidget({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              sendPrompt(input);
+              void sendPrompt(input);
             }}
             className="flex items-center gap-2 border-t border-line bg-white p-2.5"
           >
@@ -239,7 +295,8 @@ export function HelpdeskWidget({
             />
             <button
               type="submit"
-              className="btn-pill-primary inline-flex h-8 w-8 shrink-0 items-center justify-center"
+              disabled={thinking}
+              className="btn-pill-primary inline-flex h-8 w-8 shrink-0 items-center justify-center disabled:opacity-50"
               aria-label="Send message"
             >
               <Send className="h-3.5 w-3.5" />

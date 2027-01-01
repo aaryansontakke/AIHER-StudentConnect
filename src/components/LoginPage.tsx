@@ -20,7 +20,6 @@ import {
   auth,
   googleProvider,
   isFirebaseConfigured,
-  microsoftProvider,
 } from '../lib/firebase';
 import { MonoTag } from './ui';
 import { InteractiveGridBackdrop } from './InteractiveGridBackdrop';
@@ -140,7 +139,7 @@ export function LoginPage({
     }
   };
 
-  const handleOAuth = async (providerName: 'google' | 'microsoft') => {
+  const handleGoogleSignIn = async () => {
     setError('');
     if (!isFirebaseConfigured || !auth) {
       await onLogin({
@@ -153,9 +152,7 @@ export function LoginPage({
 
     setLoading(true);
     try {
-      const provider =
-        providerName === 'google' ? googleProvider : microsoftProvider;
-      const cred = await signInWithPopup(auth, provider);
+      const cred = await signInWithPopup(auth, googleProvider);
       await onLogin(
         {
           uid: cred.user.uid,
@@ -167,7 +164,7 @@ export function LoginPage({
         cred.user
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'OAuth sign-in failed.';
+      const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
       setError(msg.replace('Firebase: ', ''));
     } finally {
       setLoading(false);
@@ -425,13 +422,13 @@ export function LoginPage({
                     <div className="flex-1 border-t border-line" />
                   </div>
 
-                  {/* Compact 3-column SSO row */}
-                  <div className="grid grid-cols-3 gap-2">
+                  {/* Google & University SSO row */}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => handleOAuth('google')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper disabled:opacity-60"
+                      onClick={handleGoogleSignIn}
+                      className="flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper disabled:opacity-60"
                     >
                       <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                         <path
@@ -457,26 +454,11 @@ export function LoginPage({
                     <button
                       type="button"
                       disabled={loading}
-                      onClick={() => handleOAuth('microsoft')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-white px-2 py-2 text-xs font-semibold text-ink transition hover:border-ink hover:bg-paper disabled:opacity-60"
-                    >
-                      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 21 21" aria-hidden="true">
-                        <rect x="1" y="1" width="9" height="9" fill="#F25022" />
-                        <rect x="11" y="1" width="9" height="9" fill="#7FBA00" />
-                        <rect x="1" y="11" width="9" height="9" fill="#00A4EF" />
-                        <rect x="11" y="11" width="9" height="9" fill="#FFB900" />
-                      </svg>
-                      Microsoft
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => handleOAuth('microsoft')}
-                      className="flex items-center justify-center gap-1 rounded-xl border border-brand-200 bg-brand-50/70 px-2 py-2 text-xs font-semibold text-brand-800 transition hover:border-brand-400 hover:bg-brand-100 disabled:opacity-60"
+                      onClick={handleGoogleSignIn}
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-2 text-xs font-semibold text-brand-800 transition hover:border-brand-400 hover:bg-brand-100 disabled:opacity-60"
                     >
                       <GraduationCap className="h-3.5 w-3.5 shrink-0" />
-                      SSO
+                      @aiher.edu.in SSO
                     </button>
                   </div>
 

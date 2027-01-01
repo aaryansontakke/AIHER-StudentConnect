@@ -230,7 +230,7 @@ export function PublicationsPage({
       {activeTab === 'approval-letter' && (
         <div className="grid gap-6 xl:grid-cols-12">
           {/* Form Inputs */}
-          <div className="surface-card space-y-4 p-5 xl:col-span-5">
+          <div className="surface-card min-w-0 space-y-4 p-4 sm:p-5 xl:col-span-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <div>
                 <h2 className="font-display text-base font-bold text-ink">
@@ -495,12 +495,12 @@ export function PublicationsPage({
           </div>
 
           {/* Live A4 Preview */}
-          <div className="space-y-3 xl:col-span-7">
-            <div className="flex items-center justify-between px-1">
+          <div className="min-w-0 space-y-3 xl:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <MonoTag tone="grey">LIVE A4 PREVIEW · 210 × 297 MM</MonoTag>
               <span className="text-xs text-ink-muted">Auto-scaled to fit screen</span>
             </div>
-            <div className="rounded-2xl border border-line bg-zinc-200/70 p-3 sm:p-4">
+            <div className="rounded-2xl border border-line bg-zinc-200/70 p-2 sm:p-4">
               <ScaledA4Frame>
                 <RegistrationFeeLetterPreview
                   data={letterData}
@@ -516,7 +516,7 @@ export function PublicationsPage({
       {activeTab === 'processing-form' && (
         <div className="grid gap-6 xl:grid-cols-12">
           {/* Form Inputs */}
-          <div className="surface-card space-y-4 p-5 xl:col-span-5">
+          <div className="surface-card min-w-0 space-y-4 p-4 sm:p-5 xl:col-span-5">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <div>
                 <h2 className="font-display text-base font-bold text-ink">
@@ -787,12 +787,12 @@ export function PublicationsPage({
           </div>
 
           {/* Live A4 Preview */}
-          <div className="space-y-3 xl:col-span-7">
-            <div className="flex items-center justify-between px-1">
+          <div className="min-w-0 space-y-3 xl:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
               <MonoTag tone="grey">LIVE A4 PREVIEW · 210 × 297 MM</MonoTag>
               <span className="text-xs text-ink-muted">Auto-scaled to fit screen</span>
             </div>
-            <div className="rounded-2xl border border-line bg-zinc-200/70 p-3 sm:p-4">
+            <div className="rounded-2xl border border-line bg-zinc-200/70 p-2 sm:p-4">
               <ScaledA4Frame>
                 <ProcessingFeesFormPreview
                   data={processingData}

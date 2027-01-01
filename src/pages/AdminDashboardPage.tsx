@@ -845,7 +845,7 @@ export function AdminDashboardPage({
 
           {/* Section B: Forms & Live A4 PDF Preview */}
           <div className="grid gap-6 xl:grid-cols-12">
-            <div className="surface-card space-y-4 p-5 xl:col-span-5">
+            <div className="surface-card min-w-0 space-y-4 p-4 sm:p-5 xl:col-span-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div>
                   <h2 className="font-display text-base font-bold text-ink">
@@ -1075,12 +1075,12 @@ export function AdminDashboardPage({
             </div>
 
             {/* Live A4 PDF Preview */}
-            <div className="space-y-3 xl:col-span-7">
-              <div className="flex items-center justify-between px-1">
+            <div className="min-w-0 space-y-3 xl:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                 <MonoTag tone="grey">ADMIN LIVE A4 PDF PREVIEW</MonoTag>
                 <span className="text-xs text-ink-muted">Syncs live to Student Portal</span>
               </div>
-              <div className="rounded-2xl border border-line bg-zinc-200/70 p-3 sm:p-4">
+              <div className="rounded-2xl border border-line bg-zinc-200/70 p-2 sm:p-4">
                 <ScaledA4Frame>
                   {editorFormKind === 'letter' ? (
                     <RegistrationFeeLetterPreview

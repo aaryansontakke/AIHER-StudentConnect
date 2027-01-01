@@ -145,6 +145,7 @@ export function PortalShell({
   userRole,
   idleSecondsLeft,
   onAirNotice,
+  latestNotice,
   onDismissOnAir,
   adminUnreadCount = 0,
   children,
@@ -159,6 +160,7 @@ export function PortalShell({
   userRole?: 'student' | 'admin';
   idleSecondsLeft?: number;
   onAirNotice?: NotificationItem | null;
+  latestNotice?: NotificationItem | null;
   onDismissOnAir?: (id: string) => void;
   adminUnreadCount?: number;
   children: ReactNode;
@@ -315,27 +317,44 @@ export function PortalShell({
       {/* Adani brand spectrum accent line */}
       <div className="adani-spectrum-bar relative z-20 h-[3px] w-full" />
 
-      {/* CloudBlitz-style top announcement bar */}
-      <div className="relative z-20 bg-ink text-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-2 text-center text-[11px] sm:text-xs">
-          <span className="inline-flex h-2 w-2 rounded-full bg-brand-400" />
-          <span className="font-medium">
-            {userRole === 'admin'
-              ? 'AIHER Admin Console · Review & Analytics'
-              : 'AIHER StudentConnect · First Functional Draft'}
-          </span>
-          <span className="hidden text-zinc-400 sm:inline">•</span>
-          <span className="text-zinc-300">
-            Example data only — university categories, rules &amp; workflows pending confirmation
-          </span>
-          {userRole !== 'admin' && (
-            <button
-              type="button"
-              onClick={() => handleNav('letters')}
-              className="ml-1 font-semibold text-brand-300 underline decoration-brand-400 underline-offset-2 hover:text-white"
-            >
-              Write a letter →
-            </button>
+      {/* Top black notification / announcement bar */}
+      <div className="relative z-20 bg-ink text-white print:hidden">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-center text-[11px] sm:text-xs">
+          <span
+            className={`inline-flex h-2 w-2 rounded-full ${
+              latestNotice?.fromAdmin ? 'animate-pulse bg-rose-400' : 'bg-brand-400'
+            }`}
+          />
+          {latestNotice ? (
+            <>
+              <span className="font-semibold text-white">
+                {latestNotice.fromAdmin ? 'ADMIN NOTICE' : latestNotice.category}:{' '}
+                {latestNotice.title}
+              </span>
+              <span className="hidden text-zinc-400 sm:inline">•</span>
+              <span className="max-w-xl truncate text-zinc-300">
+                {latestNotice.message}
+              </span>
+              {userRole !== 'admin' && (
+                <button
+                  type="button"
+                  onClick={() => handleNav('notifications')}
+                  className="ml-1 font-semibold text-brand-300 underline decoration-brand-400 underline-offset-2 hover:text-white"
+                >
+                  View notifications →
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <span className="font-medium">
+                {userRole === 'admin'
+                  ? 'AIHER Admin Console · Review & Analytics'
+                  : 'AIHER StudentConnect · Official Student Portal'}
+              </span>
+              <span className="hidden text-zinc-400 sm:inline">•</span>
+              <span className="text-zinc-300">All systems ready</span>
+            </>
           )}
         </div>
       </div>
@@ -372,152 +391,132 @@ export function PortalShell({
 
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Top Sticky Navigation Bar */}
-          <header className="sticky top-0 z-30 border-b border-line bg-white/85 backdrop-blur-md">
-            <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-              <div className="flex items-center gap-3 min-w-0">
+          {/* Floating Top Controls (No blank full-width navbar) */}
+          <div className="pointer-events-none sticky top-3 z-30 flex items-center justify-between px-3 sm:px-6 lg:justify-end print:hidden">
+            {/* Mobile Menu + Compact Logo */}
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-white/90 px-2.5 py-1.5 shadow-sm backdrop-blur-md lg:hidden">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-brand-50"
+                aria-label="Open navigation menu"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <BrandLogo variant="compact" />
+            </div>
+
+            {/* Floating Notification Bell + Profile Circle */}
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-white/90 p-1.5 shadow-[0_6px_20px_-8px_rgba(22,20,31,0.25)] backdrop-blur-md">
+              {typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 20 && (
+                <span
+                  className="font-mono-tag inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800"
+                  title="Move mouse or press a key to stay signed in"
+                >
+                  Auto-logout {idleSecondsLeft}s
+                </span>
+              )}
+
+              {userRole !== 'admin' && (
                 <button
                   type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-brand-50 lg:hidden"
-                  aria-label="Open navigation menu"
+                  onClick={() => handleNav('notifications')}
+                  className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-2.5 text-ink-soft hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
+                  aria-label="View notifications"
                 >
-                  <Menu className="h-5 w-5" />
-                </button>
-                <div className="lg:hidden">
-                  <BrandLogo variant="compact" />
-                </div>
-                <div className="hidden items-center gap-2 rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink-soft lg:flex">
-                  {userRole === 'admin' ? (
-                    <>
-                      <ShieldCheck className="h-3.5 w-3.5 text-brand-700" />
-                      <span className="font-mono-tag text-[11px] font-medium text-brand-700">
-                        ADMIN / FACULTY PORTAL
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="font-mono-tag text-[11px] font-medium text-brand-700">
-                        {profile.enrollmentNo}
-                      </span>
-                      <span className="text-line-strong">|</span>
-                      <span className="truncate">{profile.semester}</span>
-                    </>
+                  <Bell className="h-4 w-4" />
+                  {adminUnreadCount > 0 && (
+                    <span className="font-mono-tag hidden rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold text-white sm:inline">
+                      ADMIN · {adminUnreadCount}
+                    </span>
                   )}
-                </div>
-              </div>
+                  {unreadCount > 0 && (
+                    <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" />
+                  )}
+                </button>
+              )}
 
-              <div className="flex items-center gap-2.5">
-                {typeof idleSecondsLeft === 'number' && idleSecondsLeft <= 20 && (
-                  <span
-                    className="font-mono-tag inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800"
-                    title="Move mouse or press a key to stay signed in"
-                  >
-                    Auto-logout {idleSecondsLeft}s
-                  </span>
-                )}
-
-                {userRole !== 'admin' && (
-                  <button
-                    type="button"
-                    onClick={() => handleNav('notifications')}
-                    className="relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full border border-line bg-white px-2.5 text-ink-soft hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700"
-                    aria-label="View notifications"
-                  >
-                    <Bell className="h-4 w-4" />
-                    {adminUnreadCount > 0 && (
-                      <span className="font-mono-tag hidden rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold text-white sm:inline">
-                        ADMIN · {adminUnreadCount}
-                      </span>
-                    )}
-                    {unreadCount > 0 && (
-                      <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-brand-600 ring-2 ring-white" />
-                    )}
-                  </button>
-                )}
-
-                {/* Account Avatar Circle + Dropdown Arrow (Name hidden in navbar) */}
-                <div ref={accountMenuRef} className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setAccountMenuOpen((v) => !v)}
-                    className="flex items-center gap-1.5 rounded-full border border-line bg-white py-1 pr-2 pl-1 text-left transition hover:border-brand-300"
-                    aria-expanded={accountMenuOpen}
-                    aria-haspopup="menu"
-                    title={userRole === 'admin' ? 'Admin / Faculty' : profile.name}
-                  >
-                    {photoURL ? (
-                      <img
-                        src={photoURL}
-                        alt={profile.name}
-                        referrerPolicy="no-referrer"
-                        className="h-8 w-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
-                        {userRole === 'admin'
-                          ? 'AD'
-                          : profile.name
-                              .split(' ')
-                              .map((p) => p[0])
-                              .join('')
-                              .slice(0, 2)
-                              .toUpperCase()}
-                      </span>
-                    )}
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
-                        accountMenuOpen ? 'rotate-180' : ''
-                      }`}
+              {/* Account Avatar Circle + Dropdown Arrow */}
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((v) => !v)}
+                  className="flex items-center gap-1.5 rounded-full border border-line bg-white py-0.5 pr-2 pl-0.5 text-left transition hover:border-brand-300"
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                  title={userRole === 'admin' ? 'Admin / Faculty' : profile.name}
+                >
+                  {photoURL ? (
+                    <img
+                      src={photoURL}
+                      alt={profile.name}
+                      referrerPolicy="no-referrer"
+                      className="h-8 w-8 rounded-full object-cover"
                     />
-                  </button>
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
+                      {userRole === 'admin'
+                        ? 'AD'
+                        : profile.name
+                            .split(' ')
+                            .map((p) => p[0])
+                            .join('')
+                            .slice(0, 2)
+                            .toUpperCase()}
+                    </span>
+                  )}
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-                  {accountMenuOpen && (
-                    <div
-                      className="absolute right-0 mt-2 w-48 overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white py-1.5 shadow-[0_8px_24px_-8px_rgba(22,20,31,0.28),0_3px_0_#16141f]"
-                      role="menu"
-                    >
-                      {userRole !== 'admin' && (
+                {accountMenuOpen && (
+                  <div
+                    className="absolute right-0 mt-2 w-48 overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white py-1.5 shadow-[0_8px_24px_-8px_rgba(22,20,31,0.28),0_3px_0_#16141f]"
+                    role="menu"
+                  >
+                    {userRole !== 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          handleNav('profile');
+                        }}
+                        className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-semibold text-ink transition hover:bg-brand-50 hover:text-brand-700"
+                        role="menuitem"
+                      >
+                        <User className="h-3.5 w-3.5 text-brand-600" />
+                        My Profile
+                      </button>
+                    )}
+
+                    {onLogout && (
+                      <>
+                        {userRole !== 'admin' && <div className="my-1 border-t border-line" />}
                         <button
                           type="button"
                           onClick={() => {
                             setAccountMenuOpen(false);
-                            handleNav('profile');
+                            onLogout();
                           }}
-                          className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-semibold text-ink transition hover:bg-brand-50 hover:text-brand-700"
+                          className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
                           role="menuitem"
                         >
-                          <User className="h-3.5 w-3.5 text-brand-600" />
-                          My Profile
+                          <LogOut className="h-3.5 w-3.5" />
+                          Log Out
                         </button>
-                      )}
-
-                      {onLogout && (
-                        <>
-                          {userRole !== 'admin' && <div className="my-1 border-t border-line" />}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAccountMenuOpen(false);
-                              onLogout();
-                            }}
-                            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-semibold text-rose-700 transition hover:bg-rose-50"
-                            role="menuitem"
-                          >
-                            <LogOut className="h-3.5 w-3.5" />
-                            Log Out
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
-          </header>
+          </div>
 
           {/* Main Workspace */}
-          <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <main className="mx-auto w-full min-w-0 max-w-[1180px] flex-1 px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
             {children}
           </main>
 
