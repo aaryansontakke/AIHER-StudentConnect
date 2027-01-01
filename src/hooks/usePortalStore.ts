@@ -268,7 +268,27 @@ export function usePortalStore(
       if (existing && existing.id !== newId) {
         void deleteDoc(doc(db, 'applications', existing.id));
       }
-      void setDoc(doc(db, 'applications', record.id), record);
+      const firestoreApp: Record<string, unknown> = {
+        id: record.id,
+        studentId: sessionUid,
+        category: record.category,
+        subType: record.subType,
+        subject: record.subject,
+        reason: record.reason,
+        body: record.attachmentUrl
+          ? `${record.body}\n\n[Uploaded PDF/Attachment: ${record.attachmentUrl}]`
+          : record.body,
+        recipient: record.recipient,
+        submittedDate: record.submittedDate,
+        lastUpdated: record.lastUpdated,
+        status: record.status,
+        history: record.history,
+        isExampleRecord: false,
+      };
+      if (record.attachmentName) {
+        firestoreApp.attachmentName = record.attachmentName;
+      }
+      void setDoc(doc(db, 'applications', record.id), firestoreApp);
 
       if (isSubmit && state.profile.email) {
         void sendPortalEmail({
@@ -330,12 +350,12 @@ export function usePortalStore(
     const target = state.applications.find((a) => a.id === id);
     if (liveFirestore && db && target) {
       void updateDoc(doc(db, 'applications', id), {
-        status: 'Under Review',
+        status: 'Submitted',
         lastUpdated: today,
         history: [
           ...target.history,
           {
-            status: 'Under Review',
+            status: 'Submitted',
             date: stamp,
             actor: state.profile.name,
             remark: `Student clarification: ${message}`,
@@ -435,10 +455,15 @@ export function usePortalStore(
 
   const updateProfile = (patch: Partial<Omit<StudentProfile, 'isDemoData'>>) => {
     if (liveFirestore && db && sessionUid) {
-      void updateDoc(doc(db, 'profiles', sessionUid), {
-        ...patch,
+      const allowedPatch: Record<string, unknown> = {
         updatedAt: serverTimestamp(),
-      });
+      };
+      if (typeof patch.name === 'string') allowedPatch.name = patch.name;
+      if (typeof patch.phone === 'string') allowedPatch.phone = patch.phone;
+      if (typeof patch.department === 'string') allowedPatch.department = patch.department;
+      if (typeof patch.semester === 'string') allowedPatch.semester = patch.semester;
+      if (typeof patch.email === 'string') allowedPatch.email = patch.email;
+      void updateDoc(doc(db, 'profiles', sessionUid), allowedPatch);
       return;
     }
     setState((prev) => ({

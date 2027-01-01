@@ -68,7 +68,24 @@ export default function App() {
       }
       try {
         const tokenResult = await user.getIdTokenResult();
-        const profileSnap = await getDoc(doc(db!, 'profiles', user.uid));
+        const profileRef = doc(db!, 'profiles', user.uid);
+        const profileSnap = await getDoc(profileRef);
+
+        if (!profileSnap.exists()) {
+          const displayName =
+            user.displayName || user.email?.split('@')[0] || 'AIHER Student';
+          await setDoc(profileRef, {
+            role: 'student',
+            name: displayName,
+            email: user.email || '',
+            department: 'Faculty of Engineering and Technology',
+            semester: 'Current Semester',
+            phone: '',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
         const profileData = profileSnap.exists()
           ? (profileSnap.data() as { role?: 'student' | 'admin' })
           : null;
@@ -126,14 +143,9 @@ export default function App() {
           role: 'student',
           name: displayName,
           email: firebaseUser.email || nextSession.identifier,
-          enrollmentNo: `AIHER-${firebaseUser.uid.slice(0, 8).toUpperCase()}`,
           department: 'Faculty of Engineering and Technology',
-          program: 'B.Tech / Postgraduate',
           semester: 'Current Semester',
-          academicYear: '2026–2027',
           phone: '',
-          mentor: 'Research Coordinator / Advisor',
-          advisorNote: 'Live Firestore profile synced with Firebase Auth.',
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
