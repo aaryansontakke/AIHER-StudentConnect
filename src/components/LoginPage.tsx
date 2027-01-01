@@ -32,6 +32,7 @@ export interface AuthSession {
   role: UserRole;
   identifier: string;
   displayName?: string;
+  photoURL?: string;
   signedInAt: string;
   isNewUser?: boolean;
 }

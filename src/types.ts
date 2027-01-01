@@ -33,6 +33,7 @@ export type LetterCategoryId =
 export interface StudentProfile {
   uid?: string;
   role?: 'student' | 'admin';
+  photoURL?: string;
   name: string;
   enrollmentNo: string;
   department: string;

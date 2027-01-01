@@ -5,6 +5,7 @@ import {
   doc,
   onSnapshot,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -436,7 +437,7 @@ export function usePortalStore(
     if (liveFirestore && db && sessionUid) {
       void updateDoc(doc(db, 'profiles', sessionUid), {
         ...patch,
-        updatedAt: formatTimestampNow(),
+        updatedAt: serverTimestamp(),
       });
       return;
     }

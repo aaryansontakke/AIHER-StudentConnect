@@ -138,6 +138,7 @@ export function PortalShell({
   activeRoute,
   onNavigate,
   profile,
+  photoURL,
   unreadCount,
   pendingCount,
   onLogout,
@@ -151,6 +152,7 @@ export function PortalShell({
   activeRoute: NavRoute;
   onNavigate: (route: NavRoute) => void;
   profile: StudentProfile;
+  photoURL?: string;
   unreadCount: number;
   pendingCount: number;
   onLogout?: () => void;
@@ -434,28 +436,35 @@ export function PortalShell({
                   </button>
                 )}
 
-                {/* Account Name Dropdown (My Profile & Log Out) */}
+                {/* Account Avatar Circle + Dropdown Arrow (Name hidden in navbar) */}
                 <div ref={accountMenuRef} className="relative">
                   <button
                     type="button"
                     onClick={() => setAccountMenuOpen((v) => !v)}
-                    className="flex items-center gap-2 rounded-full border border-line bg-white py-1 pr-2.5 pl-1 text-left transition hover:border-brand-300"
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-white py-1 pr-2 pl-1 text-left transition hover:border-brand-300"
                     aria-expanded={accountMenuOpen}
                     aria-haspopup="menu"
+                    title={userRole === 'admin' ? 'Admin / Faculty' : profile.name}
                   >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
-                      {userRole === 'admin'
-                        ? 'AD'
-                        : profile.name
-                            .split(' ')
-                            .map((p) => p[0])
-                            .join('')
-                            .slice(0, 2)
-                            .toUpperCase()}
-                    </span>
-                    <span className="hidden text-xs font-semibold text-ink sm:inline">
-                      {userRole === 'admin' ? 'Admin / Faculty' : profile.name}
-                    </span>
+                    {photoURL ? (
+                      <img
+                        src={photoURL}
+                        alt={profile.name}
+                        referrerPolicy="no-referrer"
+                        className="h-8 w-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
+                        {userRole === 'admin'
+                          ? 'AD'
+                          : profile.name
+                              .split(' ')
+                              .map((p) => p[0])
+                              .join('')
+                              .slice(0, 2)
+                              .toUpperCase()}
+                      </span>
+                    )}
                     <ChevronDown
                       className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 ${
                         accountMenuOpen ? 'rotate-180' : ''

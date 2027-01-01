@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, type User as FirebaseUser } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from './lib/firebase';
 import { buildWelcomeEmailHtml, sendPortalEmail } from './lib/emailTemplates';
-import { formatTimestampNow } from './data/mockData';
 import { NAV_ITEMS, PortalShell } from './components/PortalShell';
 import { LogoTransitionLoader } from './components/LogoTransitionLoader';
 import { HelpdeskWidget } from './components/HelpdeskWidget';
@@ -83,6 +82,7 @@ export default function App() {
           role: prev?.uid === user.uid ? prev.role : resolvedRole,
           identifier: user.email || '',
           displayName: user.displayName || undefined,
+          photoURL: user.photoURL || undefined,
           signedInAt: prev?.signedInAt ?? new Date().toISOString(),
         }));
         if (resolvedRole === 'admin') {
@@ -94,6 +94,7 @@ export default function App() {
           role: 'student',
           identifier: user.email || '',
           displayName: user.displayName || undefined,
+          photoURL: user.photoURL || undefined,
           signedInAt: new Date().toISOString(),
         });
       } finally {
@@ -122,7 +123,6 @@ export default function App() {
           firebaseUser.email?.split('@')[0] ||
           'AIHER Student';
         await setDoc(profileRef, {
-          uid: firebaseUser.uid,
           role: 'student',
           name: displayName,
           email: firebaseUser.email || nextSession.identifier,
@@ -134,8 +134,8 @@ export default function App() {
           phone: '',
           mentor: 'Research Coordinator / Advisor',
           advisorNote: 'Live Firestore profile synced with Firebase Auth.',
-          createdAt: formatTimestampNow(),
-          updatedAt: formatTimestampNow(),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         });
 
         if (firebaseUser.email) {
@@ -159,7 +159,11 @@ export default function App() {
       }
     }
 
-    const finalSession: AuthSession = { ...nextSession, role: resolvedRole };
+    const finalSession: AuthSession = {
+      ...nextSession,
+      role: resolvedRole,
+      photoURL: firebaseUser?.photoURL || nextSession.photoURL,
+    };
     setSession(finalSession);
     if (!isFirebaseConfigured) {
       try {
@@ -335,6 +339,7 @@ export default function App() {
         activeRoute={route}
         onNavigate={navigateWithLoader}
         profile={store.profile}
+        photoURL={session.photoURL}
         unreadCount={unreadCount}
         pendingCount={pendingCount}
         onLogout={() => handleLogout('You have been logged out.')}
