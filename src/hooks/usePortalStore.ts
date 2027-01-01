@@ -455,7 +455,7 @@ export function usePortalStore(
 
   const updateProfile = (patch: Partial<Omit<StudentProfile, 'isDemoData'>>) => {
     if (liveFirestore && db && sessionUid) {
-      const allowedPatch: Record<string, unknown> = {
+      const allowedPatch: Record<string, string | ReturnType<typeof serverTimestamp>> = {
         updatedAt: serverTimestamp(),
       };
       if (typeof patch.name === 'string') allowedPatch.name = patch.name;
