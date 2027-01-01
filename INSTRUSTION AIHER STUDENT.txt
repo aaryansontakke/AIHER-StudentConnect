@@ -1,0 +1,614 @@
+# AIHER StudentConnect
+## Student-Centric Digital Administrative & Academic Service Portal
+
+### 1. Project Overview
+
+Develop a modern, responsive and secure student-focused web portal for Adani Institute of Higher Education and Research (Deemed to be University).
+
+AIHER StudentConnect is designed to provide students with a centralized digital platform to access university-related administrative, academic and documentation services without repeatedly visiting different departments or offices.
+
+The portal will allow students to submit publication forms, request certificates, write and submit formal letters to HODs, Deans, faculty members and university authorities, apply for permissions, raise academic queries and track their application status.
+
+It will also provide academic performance analysis, estimated score prediction and an AI-powered student helpdesk.
+
+**Primary Focus:** Make university administrative procedures simple, accessible, transparent and completely student-oriented.
+
+The platform should primarily serve students. Faculty members, HODs, Deans and administrative staff will have separate authorized interfaces only for processing and responding to student submissions.
+
+---
+
+### 2. Main Objectives
+
+1. Provide students with a single platform for university-related applications, letters and documentation.
+2. Digitize publication forms, certificate requests and academic permission applications.
+3. Simplify formal communication between students and university authorities.
+4. Enable students to track submitted applications, approvals and pending requests.
+5. Provide academic performance analysis and estimated score prediction.
+6. Reduce paperwork, unnecessary office visits and administrative delays.
+
+---
+
+### 3. User Roles
+
+#### Primary User: Student
+
+Students should have access to:
+- Personal student dashboard.
+- Publication applications.
+- Document and certificate requests.
+- Formal letter submission.
+- Academic applications and permissions.
+- Grievances and queries.
+- Academic performance analytics.
+- Application tracking and notifications.
+
+#### Supporting Users
+
+**Faculty Member**
+- View applications addressed to them.
+- Review student letters.
+- Provide remarks and recommendations.
+- Forward applications to the HOD when necessary.
+
+**Class Coordinator**
+- Review student requests.
+- Verify relevant academic information.
+- Forward applications to the concerned authority.
+
+**HOD**
+- Review department-level applications.
+- Approve, reject or forward requests.
+- Add remarks.
+
+**Dean / University Administration**
+- Review applications requiring higher-level approval.
+- Process authorized requests.
+- Monitor application progress.
+
+**Super Administrator**
+- Manage users, departments, application categories, workflows and system settings.
+
+IMPORTANT: The student interface must remain the primary focus. Administrative interfaces are supporting modules, not the main product.
+
+---
+
+### 4. Main Student Portal Modules
+
+### A. Student Dashboard
+
+Create a personalized dashboard for every student.
+
+Display:
+- Student name and profile.
+- Enrollment number.
+- Department.
+- Current semester.
+- Academic year.
+- Application summary.
+- Pending applications.
+- Approved applications.
+- Rejected applications.
+- Recent notifications.
+- Important announcements.
+- Quick access to frequently used services.
+
+Provide clear dashboard shortcuts:
+
+1. Apply for Publication.
+2. Request a Document.
+3. Write a Letter.
+4. Apply for Permission.
+5. Submit a Grievance.
+6. Academic Performance.
+7. Track My Applications.
+8. Ask AI Student Assistant.
+
+### B. Student Letter & Application Centre
+
+This should be one of the most important sections of the portal.
+
+Create a dedicated section named:
+
+**MY LETTERS & APPLICATIONS**
+
+Students should be able to prepare, submit and track formal university-related letters digitally.
+
+Provide predefined letter categories.
+
+#### 1. Academic Letters
+
+- Letter to HOD.
+- Letter to Dean.
+- Letter to Class Coordinator.
+- Letter to Faculty Member.
+- Request for Assignment Extension.
+- Request for Internal Examination Reassessment.
+- Request for Attendance Consideration.
+- Request for Academic Clarification.
+- Request for Project Approval.
+- Request for Faculty Guidance.
+
+#### 2. Leave Applications
+
+- Full-Day Leave Application.
+- Half-Day Leave Application.
+- Medical Leave Application.
+- Emergency Leave Application.
+- Leave for Personal Reasons.
+- Leave for Participation in Events or Conferences.
+
+#### 3. Permission Applications
+
+- Permission to Attend a Conference.
+- Permission to Participate in a Competition.
+- Permission for Industrial Visits.
+- Permission for Internship.
+- Permission for Research Activities.
+- Permission to Organize an Event.
+- Permission for Departmental Activities.
+- Permission to Use University Facilities.
+
+#### 4. Administrative Applications
+
+- Request for Bonafide Certificate.
+- Request for NOC.
+- Request for Character Certificate.
+- Request for Transcript.
+- Request for Marksheet.
+- Request for Student ID Card Replacement.
+- Request for Name or Profile Correction.
+- Request for Other Official Documents.
+
+#### 5. Financial and Fee-Related Applications
+
+- Fee Payment Extension Request.
+- Fee Receipt Request.
+- Scholarship-Related Application.
+- Fee Correction Request.
+- Request for Fee Payment Confirmation.
+
+#### 6. Personal and Special Applications
+
+- Request for Recommendation Letter.
+- Request for Internship Permission.
+- Request for Educational Tour Permission.
+- Request for Special Consideration.
+- Other Student-Related Applications.
+
+Only include application categories that the university actually permits. Make the categories configurable by the administrator.
+
+#### Letter Creation System
+
+When a student selects a letter category, display a structured form containing:
+
+- Student Name.
+- Enrollment Number.
+- Department.
+- Semester.
+- Date.
+- Recipient designation.
+- Recipient department.
+- Letter subject.
+- Reason for application.
+- Detailed description.
+- Supporting document upload.
+
+Automatically populate student information from their profile.
+
+Provide the following actions:
+
+- Create New Letter.
+- Save as Draft.
+- Edit Draft.
+- Preview Letter.
+- Download as PDF.
+- Submit Application.
+- Track Submission.
+
+#### Smart Letter Generator
+
+Integrate an AI-assisted letter-writing facility.
+
+The student should enter a few details about their requirement, and the system should generate a properly formatted formal application.
+
+Example:
+
+Student input: "I need half-day leave because I have a medical appointment."
+
+Expected output:
+- Proper subject.
+- Formal salutation.
+- Correct application structure.
+- Reason for leave.
+- Polite closing.
+
+The student must be able to edit and approve the generated letter before submitting it.
+
+Do not automatically send AI-generated letters without student confirmation.
+
+#### Letter Submission Workflow
+
+Student selects letter category → Selects recipient → Completes letter form → Previews letter → Submits application → Unique tracking ID generated → Application forwarded to concerned authority → Authority reviews → Student receives status notification.
+
+Possible statuses:
+- Draft.
+- Submitted.
+- Under Review.
+- Forwarded.
+- Awaiting Clarification.
+- Approved.
+- Rejected.
+- Completed.
+
+Maintain complete application history and authority remarks.
+
+### C. Publication Management System
+
+Create a dedicated student publication application module.
+
+Students should be able to submit details about research papers, journal publications and conference publications.
+
+Required fields:
+
+- Student Name.
+- Enrollment Number.
+- Department.
+- Semester.
+- Publication Title.
+- Research Paper Title.
+- Journal / Conference Name.
+- Publication Category.
+- Publication Date.
+- DOI / Publication URL.
+- Faculty Guide.
+- Co-Authors.
+- Publisher Details.
+- Supporting Document Upload.
+
+Features:
+- Save application drafts.
+- Submit publication details.
+- Upload research papers and certificates.
+- Generate unique application ID.
+- Track verification and approval.
+- Receive authority remarks.
+- Download submitted application details.
+
+Provide a separate publication history section where students can view all previously submitted publications.
+
+### D. Student Document & Certificate Request Centre
+
+Create a dedicated section named:
+
+**MY DOCUMENT REQUESTS**
+
+Students should be able to request:
+
+- Bonafide Certificate.
+- Character Certificate.
+- No Objection Certificate.
+- Transcript.
+- Academic Record.
+- Marksheet Copy.
+- Internship Certificate or Permission Letter, where applicable.
+- Recommendation Letter.
+- Other University Documents.
+
+Each request should include:
+- Document Type.
+- Purpose.
+- Required Date.
+- Number of Copies, if applicable.
+- Supporting Documents.
+- Additional Instructions.
+
+Features:
+- Online application.
+- Request tracking.
+- Approval status.
+- Clarification and remarks.
+- Document-ready notification.
+- Download facility, if authorized.
+
+### E. Student Grievance & Query Centre
+
+Create a dedicated section for students to submit university-related issues and queries.
+
+Categories:
+- Academic Issues.
+- Examination Issues.
+- Attendance Issues.
+- Faculty-Related Queries.
+- Department-Related Issues.
+- Fee-Related Issues.
+- Infrastructure Issues.
+- Administrative Issues.
+- Other Concerns.
+
+Features:
+- Submit a grievance.
+- Describe the issue.
+- Select the concerned department.
+- Upload supporting evidence.
+- Generate tracking ID.
+- Receive responses.
+- Track resolution status.
+- Maintain query history.
+
+Provide appropriate confidentiality and access controls.
+
+### F. AI Academic Performance & Score Prediction
+
+Create a personalized academic analytics dashboard.
+
+Features:
+- Subject-wise marks.
+- Internal assessment performance.
+- Attendance analysis.
+- Previous semester performance.
+- Estimated end-semester score prediction.
+- Identification of weak subjects.
+- Performance trends.
+- Academic improvement recommendations.
+
+Use machine learning to estimate performance based on available historical and assessment data.
+
+Clearly label all predictions as estimates, not official university marks or results.
+
+### G. AI Student Helpdesk
+
+Develop a student-oriented conversational assistant.
+
+It should answer questions related to:
+- How to apply for a bonafide certificate.
+- How to submit a publication form.
+- How to write a formal letter to the HOD.
+- How to request leave.
+- How to apply for internship permission.
+- How to submit grievances.
+- How to track applications.
+- General university procedures.
+
+The assistant should also help students identify the correct application category and required documents.
+
+Use verified university information wherever available. Do not invent university rules, deadlines or procedures.
+
+### H. My Applications & Tracking Centre
+
+Create a centralized section named:
+
+**MY APPLICATIONS**
+
+Display every application submitted by the student, including:
+
+- Publication Applications.
+- Letter Submissions.
+- Leave Applications.
+- Document Requests.
+- Permission Requests.
+- Grievances.
+- Other Administrative Applications.
+
+Each application must display:
+- Unique Application ID.
+- Application Category.
+- Submission Date.
+- Recipient.
+- Current Status.
+- Last Updated Date.
+- Authority Remarks.
+- Complete Status History.
+
+Provide filters by application category, status and date.
+
+### I. Notifications & Announcements
+
+Students should receive notifications for:
+- Application submission confirmation.
+- Application forwarded.
+- Application approved.
+- Application rejected.
+- Clarification requested.
+- Document ready.
+- New remarks.
+- Important university announcements.
+
+---
+
+### 5. Complete Application Management Workflow
+
+The system must support the following workflow:
+
+1. Student logs into the portal.
+2. Student selects a required service.
+3. Student fills out the application form.
+4. Student previews and submits the application.
+5. System generates a unique application ID.
+6. Application is forwarded to the designated authority.
+7. Authority reviews the application.
+8. Authority approves, rejects or requests clarification.
+9. Student receives a notification.
+10. Application status and history are updated.
+
+Every action must be recorded in an audit trail.
+
+Support configurable approval chains. For example, certain requests may require faculty recommendation followed by HOD approval, while other requests may go directly to administration. Do not assume every application follows the same approval process.
+
+---
+
+### 6. Technology Stack
+
+Frontend:
+- React.js.
+- HTML5.
+- CSS3.
+- JavaScript.
+
+Backend:
+- Python FastAPI.
+
+Database:
+- PostgreSQL.
+
+Additional Technologies:
+- Python Machine Learning.
+- OCR for document processing.
+- LLM API for AI-assisted letter generation and helpdesk.
+- PDF generation.
+- Secure document storage.
+- Email and in-portal notifications.
+
+---
+
+### 7. UI/UX Design Requirements
+
+Design a professional university-style student portal.
+
+Visual design:
+- Primary colours: Navy Blue, White and Light Blue.
+- Neutral background.
+- Modern typography.
+- Clean cards and tables.
+- Consistent icons.
+- Professional application forms.
+
+Navigation sidebar:
+
+1. Dashboard.
+2. My Profile.
+3. Letter & Application Centre.
+4. Publication Management.
+5. Document Requests.
+6. Leave & Permission.
+7. Grievance & Query Centre.
+8. Academic Performance.
+9. AI Student Helpdesk.
+10. My Applications.
+11. Notifications.
+12. Settings.
+
+The Letter & Application Centre should be prominently displayed.
+
+Create separate, easy-to-understand interfaces for:
+- Creating a new letter.
+- Selecting a letter category.
+- Selecting the recipient.
+- Filling in application details.
+- Previewing and downloading the letter.
+- Tracking the application.
+
+The portal must be fully responsive and accessible on desktops, tablets and mobile devices.
+
+---
+
+### 8. Security Requirements
+
+- Role-based authentication and authorization.
+- Secure student login.
+- Student-specific data access.
+- Password hashing.
+- Secure file uploads.
+- Input validation.
+- Protected API endpoints.
+- Audit logging.
+- Secure storage of academic and personal information.
+- Prevention of unauthorized application access.
+
+A student must only be able to view and manage their own records.
+
+---
+
+### 9. Development Roadmap
+
+Develop the project in phases.
+
+PHASE 1 – Core Student Portal
+1. Project structure.
+2. Authentication and student profiles.
+3. Student dashboard.
+4. Sidebar navigation.
+5. My Applications section.
+
+PHASE 2 – Student Application Services
+1. Letter & Application Centre.
+2. Formal letter templates.
+3. AI-assisted letter generator.
+4. Publication Management.
+5. Document Request Centre.
+6. Leave and Permission Applications.
+7. Grievance & Query Centre.
+
+PHASE 3 – Administration Workflow
+1. Faculty dashboard.
+2. HOD dashboard.
+3. Dean and administrative dashboard.
+4. Application forwarding.
+5. Approval and rejection.
+6. Remarks and notifications.
+7. Application tracking and audit history.
+
+PHASE 4 – AI & Academic Intelligence
+1. AI Student Helpdesk.
+2. OCR document processing.
+3. Academic performance analysis.
+4. Score prediction.
+5. Personalized academic suggestions.
+
+PHASE 5 – Testing & Deployment
+1. Test all forms.
+2. Test role-based permissions.
+3. Test application workflows.
+4. Test PDF generation.
+5. Test file uploads.
+6. Test responsive design.
+7. Test security.
+8. Prepare deployment and documentation.
+
+---
+
+### 10. Development Instructions
+
+Before coding, understand the complete project requirements and prepare:
+- System architecture.
+- Database schema.
+- Folder structure.
+- API design.
+- Role and permission matrix.
+- UI page structure.
+- Application workflow diagrams.
+
+Develop one module at a time.
+
+Start with a functional student dashboard and Letter & Application Centre.
+
+Use clearly labelled dummy data during initial development.
+
+Make the application forms functional and connect them to the backend and database.
+
+Do not build only static dashboard screens.
+
+Do not invent official university rules, logos, departments, approval authorities or institutional integrations.
+
+Do not use real student information without authorization.
+
+Maintain clean, modular, understandable and maintainable code.
+
+Explain important implementation decisions and test each module before proceeding.
+
+---
+
+### 11. Expected Final Output
+
+A fully functional, student-centric AIHER digital portal that enables students to:
+
+- Submit formal letters to HODs, Deans and faculty members.
+- Generate properly formatted applications.
+- Request bonafide and other university documents.
+- Submit and track publication forms.
+- Apply for leave and permissions.
+- Submit academic and administrative grievances.
+- Track every application from submission to completion.
+- Analyse academic performance.
+- Obtain AI-powered assistance.
+
+The final system should serve as a centralized digital service platform for students, reducing paperwork, improving communication and simplifying university administrative procedures.

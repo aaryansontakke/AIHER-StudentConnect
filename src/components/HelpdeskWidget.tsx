@@ -1,0 +1,302 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Bot, Send, Sparkles, User, X } from 'lucide-react';
+import type { LetterCategoryId } from '../types';
+
+interface ChatMessage {
+  role: 'assistant' | 'user';
+  text: string;
+  suggestedCategory?: LetterCategoryId;
+}
+
+const PROMPTS = [
+  'Request a Bonafide Certificate?',
+  'Draft a medical leave letter.',
+  'How do I track an application?',
+  'Evening lab access?',
+];
+
+function buildMockReply(question: string): ChatMessage {
+  const q = question.toLowerCase();
+  if (q.includes('bonafide') || q.includes('document') || q.includes('lor')) {
+    return {
+      role: 'assistant',
+      text: 'To request a Bonafide Certificate or other document, open the Letter & Application Centre under "Administrative Documents". Your profile is prefilled, and you can edit before submitting.',
+      suggestedCategory: 'document',
+    };
+  }
+  if (q.includes('leave') || q.includes('medical')) {
+    return {
+      role: 'assistant',
+      text: 'Start a Medical or On-Duty Leave letter from the Letter & Application Centre. Include exact dates and any proof before clicking Submit — nothing submits automatically.',
+      suggestedCategory: 'leave',
+    };
+  }
+  if (q.includes('lab') || q.includes('permission') || q.includes('visit')) {
+    return {
+      role: 'assistant',
+      text: 'For lab access or industrial visit requests, pick "Permissions & Approvals". You can insert an editable AI draft, review every line, and submit manually.',
+      suggestedCategory: 'permission',
+    };
+  }
+  if (q.includes('track') || q.includes('status')) {
+    return {
+      role: 'assistant',
+      text: 'Open "My Applications" in the sidebar to see every draft and submitted request with its tracking ID, status badge, timeline, and remarks.',
+    };
+  }
+  return {
+    role: 'assistant',
+    text: 'This first-draft AI Student Helpdesk answers locally using example guidance. Try asking about Bonafide Certificates, leave letters, lab permissions, or tracking applications.',
+    suggestedCategory: 'other',
+  };
+}
+
+export function HelpdeskWidget({
+  open,
+  onToggle,
+  onClose,
+  onOpenLetterCategory,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onOpenLetterCategory: (category: LetterCategoryId) => void;
+}) {
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      role: 'assistant',
+      text: 'Hi! I’m the AIHER StudentConnect assistant. Ask me how to draft letters, request documents, or track applications.',
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [rendered, setRendered] = useState(open);
+  const [showCallout, setShowCallout] = useState(true);
+  const widgetRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setShowCallout(false);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
+      if (widgetRef.current && target && !widgetRef.current.contains(target)) {
+        onClose();
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setRendered(false), 190);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, open]);
+
+  const sendPrompt = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setMessages((prev) => [...prev, { role: 'user', text: trimmed }, buildMockReply(trimmed)]);
+    setInput('');
+  };
+
+  return (
+    <div ref={widgetRef} className="print:hidden">
+      {/* Floating Popup Chat Window */}
+      {rendered && (
+        <div
+          className={`fixed right-4 bottom-20 z-50 flex h-[500px] max-h-[72vh] w-[370px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white shadow-[0_12px_36px_-10px_rgba(22,20,31,0.35),0_4px_0_#16141f] sm:right-5 sm:bottom-22 ${
+            open ? 'helpdesk-window-open' : 'helpdesk-window-close'
+          }`}
+          role="dialog"
+          aria-label="AI Student Helpdesk"
+        >
+          <div className="adani-spectrum-bar h-1 w-full shrink-0" />
+
+          {/* Header */}
+          <div className="flex items-center justify-between gap-2 border-b border-line bg-paper px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-ink bg-brand-600 text-white shadow-[0_2px_0_#16141f]">
+                <Bot className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="font-display text-sm font-bold leading-tight text-ink">
+                  AI Student Helpdesk
+                </div>
+                <div className="font-mono-tag text-[9px] uppercase text-ink-muted">
+                  Local Demo Assistant
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-ink-muted hover:bg-brand-50 hover:text-ink"
+              aria-label="Close AI Student Helpdesk"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 space-y-3 overflow-y-auto bg-white p-3.5">
+            {messages.map((msg, i) => (
+              <div
+                key={i}
+                className={`flex gap-2 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {msg.role === 'assistant' && (
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-ink bg-brand-600 text-white">
+                    <Bot className="h-3.5 w-3.5" />
+                  </div>
+                )}
+                <div
+                  className={`max-w-[82%] space-y-2 rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                    msg.role === 'user'
+                      ? 'border border-ink bg-ink text-white'
+                      : 'border border-line bg-paper text-ink'
+                  }`}
+                >
+                  <p>{msg.text}</p>
+                  {msg.suggestedCategory && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenLetterCategory(msg.suggestedCategory!);
+                        onClose();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-brand-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50"
+                    >
+                      Open in Letter Centre
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+                {msg.role === 'user' && (
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-line bg-white text-ink">
+                    <User className="h-3.5 w-3.5" />
+                  </div>
+                )}
+              </div>
+            ))}
+            <div ref={endRef} />
+          </div>
+
+          {/* Quick Prompts */}
+          <div className="flex gap-1.5 overflow-x-auto border-t border-line bg-paper/70 px-3 py-2">
+            {PROMPTS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => sendPrompt(p)}
+                className="shrink-0 rounded-full border border-line-strong bg-white px-2.5 py-1 text-[10.5px] font-medium text-ink-soft hover:border-brand-400 hover:bg-brand-50 hover:text-brand-800"
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+
+          {/* Composer */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendPrompt(input);
+            }}
+            className="flex items-center gap-2 border-t border-line bg-white p-2.5"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask anything..."
+              className="flex-1 rounded-full border border-line-strong bg-paper px-3.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-brand-600 focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="btn-pill-primary inline-flex h-8 w-8 shrink-0 items-center justify-center"
+              aria-label="Send message"
+            >
+              <Send className="h-3.5 w-3.5" />
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Attention-grabbing callout bubble beside the floating icon */}
+      {!open && showCallout && (
+        <div className="helpdesk-callout-bubble fixed right-4 bottom-20 z-50 flex items-center gap-2 rounded-2xl border-[1.5px] border-ink bg-white px-3.5 py-2 text-xs font-semibold text-ink shadow-[0_3px_0_#16141f] sm:right-5 sm:bottom-[76px]">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-brand-600" />
+          <button
+            type="button"
+            onClick={onToggle}
+            className="text-left hover:text-brand-700"
+          >
+            Have a query? <span className="text-brand-600">Ask me!</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCallout(false)}
+            className="ml-0.5 rounded-full p-0.5 text-ink-muted hover:bg-brand-50 hover:text-ink"
+            aria-label="Dismiss helpdesk tip"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
+      {/* Floating Toggle Button */}
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`btn-pill-primary fixed right-4 bottom-4 z-50 flex items-center justify-center gap-2 sm:right-5 sm:bottom-5 ${
+          open
+            ? 'h-13 w-13'
+            : 'helpdesk-fab-attention h-13 px-4 pr-5 text-xs font-semibold sm:text-[13px]'
+        }`}
+        aria-label={open ? 'Close AI Student Helpdesk' : 'Open AI Student Helpdesk'}
+        title="AI Student Helpdesk"
+      >
+        <span
+          className={`inline-flex transition-transform duration-200 ${
+            open ? 'rotate-90 scale-95' : 'rotate-0 scale-100'
+          }`}
+        >
+          {open ? <X className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
+        </span>
+        {!open && <span className="whitespace-nowrap">Ask AI</span>}
+        {!open && (
+          <span className="absolute -top-0.5 -right-0.5 flex h-3.5 w-3.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-400 opacity-75" />
+            <span className="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500" />
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,426 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #f6f2fb;
+  --color-brand-100: #ece3f7;
+  --color-brand-200: #d9c7ef;
+  --color-brand-300: #be9ee4;
+  --color-brand-400: #9c6fd6;
+  --color-brand-500: #7c46c1;
+  --color-brand-600: #6633a8;
+  --color-brand-700: #54288b;
+  --color-brand-800: #452271;
+  --color-brand-900: #391e5b;
+  --color-ink: #16141f;
+  --color-ink-soft: #4b475a;
+  --color-ink-muted: #706b82;
+  --color-paper: #f9f8fb;
+  --color-line: #e4e1ea;
+  --color-line-strong: #c8c2d4;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* Adani Group inspired brand spectrum */
+  --color-adani-blue: #0077b6;
+  --color-adani-indigo: #5e4fa2;
+  --color-adani-magenta: #c2185b;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(ellipse 60% 45% at 10% 0%, rgba(0, 119, 182, 0.065), transparent 70%),
+      radial-gradient(ellipse 55% 45% at 92% 18%, rgba(194, 24, 91, 0.05), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 50% 100%, rgba(102, 51, 168, 0.06), transparent 70%),
+      linear-gradient(to right, rgba(22, 20, 31, 0.11) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(22, 20, 31, 0.11) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 80px 80px, 80px 80px;
+    background-attachment: fixed;
+  }
+}
+
+/* Official Adani brand spectrum accent bar */
+.adani-spectrum-bar {
+  background: linear-gradient(90deg, #0077b6 0%, #5e4fa2 48%, #9b3a8b 76%, #c2185b 100%);
+}
+
+/* Make pure-white JPEG logo blend seamlessly onto light & tinted surfaces */
+.adani-logo-blend {
+  mix-blend-mode: multiply;
+}
+
+/* Subtle fixed ambient watermark backdrop */
+.adani-bg-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tag {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* CloudBlitz-inspired crisp offset pill button */
+.btn-pill-primary {
+  background-color: #6633a8;
+  color: #ffffff;
+  border: 1.5px solid #16141f;
+  border-radius: 9999px;
+  box-shadow: 0 3px 0 #16141f;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+.btn-pill-primary:hover:not(:disabled) {
+  background-color: #54288b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 #16141f;
+}
+.btn-pill-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #16141f;
+}
+
+.btn-pill-secondary {
+  background-color: #ffffff;
+  color: #16141f;
+  border: 1.5px solid #16141f;
+  border-radius: 9999px;
+  box-shadow: 0 3px 0 rgba(22, 20, 31, 0.14);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+.btn-pill-secondary:hover:not(:disabled) {
+  background-color: #f6f2fb;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 rgba(22, 20, 31, 0.18);
+}
+.btn-pill-secondary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(22, 20, 31, 0.12);
+}
+
+/* Subtle editorial bracket corners inspired by the reference hero frame */
+.corner-frame {
+  position: relative;
+}
+.corner-frame::before,
+.corner-frame::after {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  border-color: #7c46c1;
+}
+.corner-frame::before {
+  top: -5px;
+  left: -5px;
+  border-top: 2px solid #7c46c1;
+  border-left: 2px solid #7c46c1;
+  border-top-left-radius: 16px;
+}
+.corner-frame::after {
+  bottom: -5px;
+  right: -5px;
+  border-bottom: 2px solid #7c46c1;
+  border-right: 2px solid #7c46c1;
+  border-bottom-right-radius: 16px;
+}
+
+.surface-card {
+  background-color: #ffffff;
+  border: 1px solid #e4e1ea;
+  border-radius: 16px;
+}
+
+.surface-card-hover {
+  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+.surface-card-hover:hover {
+  border-color: #b79ce0;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px -10px rgba(84, 40, 139, 0.18);
+}
+
+/* Official A4 paper document preview (exact 210mm x 297mm proportions) */
+.a4-sheet {
+  width: 100%;
+  max-width: 210mm;
+  min-height: 297mm;
+  background-color: #ffffff;
+  color: #111111;
+  font-family: "Times New Roman", Georgia, Cambria, serif;
+  box-shadow: 0 18px 40px -18px rgba(22, 20, 31, 0.28), 0 0 0 1px #e4e1ea;
+  padding: 14mm 16mm 14mm 16mm;
+  box-sizing: border-box;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Crisp single-page A4 print output */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .a4-print-root,
+  .a4-print-root * {
+    visibility: visible !important;
+  }
+
+  .a4-print-root {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    background: #ffffff !important;
+    z-index: 99999 !important;
+  }
+
+  .a4-scale-outer {
+    width: 210mm !important;
+    height: 297mm !important;
+  }
+
+  .a4-sheet {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 13mm 15mm 13mm 15mm !important;
+  }
+
+  .adani-page-loader {
+    display: none !important;
+  }
+}
+
+/* Smooth Adani AIHER logo transition loader & page shift animations */
+@keyframes adaniLogoEnter {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(6px);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes adaniLogoPulseRing {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes adaniSpectrumSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes pageFadeRise {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adaniEmblemSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.adani-loader-logo {
+  animation: adaniLogoEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.adani-emblem-spin {
+  animation: adaniEmblemSpin 1.8s linear infinite;
+}
+
+.adani-emblem-spin-slow {
+  animation: adaniEmblemSpin 9s linear infinite;
+}
+
+/* Circular spinning Adani gradient ring around the loader emblem */
+.adani-orbit-ring {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 120deg,
+    #0077b6 210deg,
+    #5e4fa2 285deg,
+    #c2185b 340deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  animation: adaniEmblemSpin 950ms linear infinite reverse;
+}
+
+.adani-loader-ring {
+  animation: adaniLogoPulseRing 900ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.adani-loader-sweep {
+  animation: adaniSpectrumSweep 620ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.page-enter {
+  animation: pageFadeRise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth opening & closing animations for AI Student Helpdesk popup */
+@keyframes helpdeskPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes helpdeskPopOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.93);
+  }
+}
+
+.helpdesk-window-open {
+  transform-origin: bottom right;
+  animation: helpdeskPopIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.helpdesk-window-close {
+  transform-origin: bottom right;
+  animation: helpdeskPopOut 190ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+/* Eye-catching floating Helpdesk pulse glow & tooltip nudge */
+@keyframes helpdeskGlowPulse {
+  0%,
+  100% {
+    box-shadow: 0 3px 0 #16141f, 0 0 0 0 rgba(102, 51, 168, 0.42);
+  }
+  50% {
+    box-shadow: 0 3px 0 #16141f, 0 0 0 9px rgba(102, 51, 168, 0);
+  }
+}
+
+@keyframes helpdeskFloatNudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.helpdesk-fab-attention {
+  animation: helpdeskGlowPulse 2.4s ease-out infinite;
+}
+
+.helpdesk-callout-bubble {
+  animation: helpdeskFloatNudge 2.8s ease-in-out infinite;
+}
+
+/* Sleek modern custom scrollbars (sidebar, page, modals, chat) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 70, 193, 0.28) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(124, 70, 193, 0.24);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #0077b6 0%, #6633a8 55%, #c2185b 100%);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
