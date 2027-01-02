@@ -284,8 +284,6 @@ export default function App() {
 
   const unreadCount = store.notifications.filter((n) => !n.read).length;
   const adminUnreadCount = store.notifications.filter((n) => !n.read && n.fromAdmin).length;
-  const onAirNotice =
-    store.notifications.find((n) => !n.read && n.fromAdmin && n.isOnAir) ?? null;
   const pendingCount = store.applications.filter((a) =>
     ['Submitted', 'Under Review', 'Awaiting Clarification'].includes(a.status)
   ).length;
@@ -357,9 +355,7 @@ export default function App() {
         onLogout={() => handleLogout('You have been logged out.')}
         userRole={session.role}
         idleSecondsLeft={idleSecondsLeft}
-        onAirNotice={onAirNotice}
         topBanner={store.portalConfig.topBanner}
-        onDismissOnAir={store.dismissOnAirNotification}
         adminUnreadCount={adminUnreadCount}
       >
         <div key={route} className="page-enter">
@@ -381,14 +377,6 @@ export default function App() {
             onUpdateGrievanceStatus={(id, status, remark) => {
               store.updateGrievanceStatus(id, status, remark);
               showToast(`Grievance ${id} updated to ${status}.`);
-            }}
-            onAddAnnouncement={(title, message, category, isOnAir) => {
-              store.addAnnouncement(title, message, category, isOnAir);
-              showToast(
-                isOnAir
-                  ? 'On-Air Admin Notice published to Student Portal!'
-                  : 'Notice published to Student Notifications.'
-              );
             }}
             onUpdatePortalConfig={store.updatePortalConfig}
             onResetPortalConfig={() => {

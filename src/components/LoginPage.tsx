@@ -218,7 +218,7 @@ export function LoginPage({
             <MonoTag>AIHER STUDENTCONNECT · PORTAL</MonoTag>
             <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight text-ink">
               ONE CALM DESK FOR{' '}
-              <span className="text-brand-600">EVERY CAMPUS</span> REQUEST.
+              <span className="text-brand-600">EVERY STUDENT</span> REQUEST.
             </h1>
             <p className="max-w-md text-sm leading-relaxed text-ink-soft">
               Prepare official letters, fill printable R&amp;D publication forms, calculate
@@ -234,7 +234,7 @@ export function LoginPage({
               <div className="surface-card p-3.5">
                 <div className="font-display text-sm font-bold text-ink">Admin / Faculty</div>
                 <p className="mt-1 text-ink-muted">
-                  Analytics, review queues, On-Air notices &amp; dynamic form templates.
+                  Analytics, review queues, top status bar &amp; dynamic form templates.
                 </p>
               </div>
             </div>
@@ -486,11 +486,11 @@ export function LoginPage({
                     </button>
                   </div>
 
-                  <p className="text-center text-[10.5px] text-ink-muted">
-                    {isFirebaseConfigured
-                      ? 'Secured with Firebase Auth · Welcome email sent on first login'
-                      : 'Demo mode · Add Firebase keys in .env to enable live auth'}
-                  </p>
+                  {!isFirebaseConfigured && (
+                    <p className="text-center text-[10.5px] text-ink-muted">
+                      Demo mode · Add Firebase keys in .env to enable live auth
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
