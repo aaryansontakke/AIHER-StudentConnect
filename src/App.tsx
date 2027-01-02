@@ -369,6 +369,7 @@ export default function App() {
             applications={store.applications}
             publications={store.publications}
             grievances={store.grievances}
+            notifications={store.notifications}
             portalConfig={store.portalConfig}
             onUpdateApplicationStatus={(id, status, remark) => {
               store.updateApplicationStatus(id, status, remark);
@@ -385,6 +386,14 @@ export default function App() {
             onAddAnnouncement={(title, message, category, isOnAir) => {
               store.addAnnouncement(title, message, category, isOnAir);
               showToast('Notification sent to Student Portal.');
+            }}
+            onUpdateAnnouncement={(id, patch) => {
+              store.updateAnnouncement(id, patch);
+              showToast('Notification updated.');
+            }}
+            onDeleteAnnouncement={(id) => {
+              store.deleteAnnouncement(id);
+              showToast('Notification deleted.');
             }}
             onUpdatePortalConfig={store.updatePortalConfig}
             onResetPortalConfig={() => {

@@ -8,11 +8,13 @@ import {
   Download,
   FileCheck2,
   MessageSquareWarning,
+  Pencil,
   Printer,
   RotateCcw,
   Send,
   ShieldCheck,
   SlidersHorizontal,
+  Trash2,
   X,
   XCircle,
 } from 'lucide-react';
@@ -58,11 +60,14 @@ export function AdminDashboardPage({
   applications,
   publications,
   grievances,
+  notifications,
   portalConfig,
   onUpdateApplicationStatus,
   onUpdatePublicationStatus,
   onUpdateGrievanceStatus,
   onAddAnnouncement,
+  onUpdateAnnouncement,
+  onDeleteAnnouncement,
   onUpdatePortalConfig,
   onResetPortalConfig,
 }: {
@@ -70,6 +75,7 @@ export function AdminDashboardPage({
   applications: ApplicationRecord[];
   publications: PublicationItem[];
   grievances: GrievanceItem[];
+  notifications: NotificationItem[];
   portalConfig: PortalDynamicConfig;
   onUpdateApplicationStatus: (
     id: string,
@@ -88,6 +94,16 @@ export function AdminDashboardPage({
     category: NotificationItem['category'],
     isOnAir: boolean
   ) => void;
+  onUpdateAnnouncement: (
+    id: string,
+    patch: {
+      title: string;
+      message: string;
+      category: NotificationItem['category'];
+      isOnAir: boolean;
+    }
+  ) => void;
+  onDeleteAnnouncement: (id: string) => void;
   onUpdatePortalConfig: (next: PortalDynamicConfig) => void;
   onResetPortalConfig: () => void;
 }) {
@@ -99,7 +115,8 @@ export function AdminDashboardPage({
   // Grievance reply state
   const [grievanceRemarks, setGrievanceRemarks] = useState<Record<string, string>>({});
 
-  // Student Notification sender state
+  // Student Notification sender & editor state
+  const [editingNoticeId, setEditingNoticeId] = useState<string | null>(null);
   const [noticeTitle, setNoticeTitle] = useState('');
   const [noticeMessage, setNoticeMessage] = useState('');
   const [noticeCategory, setNoticeCategory] =
@@ -213,9 +230,27 @@ export function AdminDashboardPage({
   const handleSendNotification = (e: React.FormEvent) => {
     e.preventDefault();
     if (!noticeTitle.trim() || !noticeMessage.trim()) return;
-    onAddAnnouncement(noticeTitle, noticeMessage, noticeCategory, noticePopup);
+    if (editingNoticeId) {
+      onUpdateAnnouncement(editingNoticeId, {
+        title: noticeTitle,
+        message: noticeMessage,
+        category: noticeCategory,
+        isOnAir: noticePopup,
+      });
+      setEditingNoticeId(null);
+    } else {
+      onAddAnnouncement(noticeTitle, noticeMessage, noticeCategory, noticePopup);
+    }
     setNoticeTitle('');
     setNoticeMessage('');
+  };
+
+  const startEditingNotice = (n: NotificationItem) => {
+    setEditingNoticeId(n.id);
+    setNoticeTitle(n.title);
+    setNoticeMessage(n.message);
+    setNoticeCategory(n.category);
+    setNoticePopup(Boolean(n.isOnAir));
   };
 
   const tabs: { id: AdminTab; label: string; icon: typeof FileCheck2; count?: number }[] = [
@@ -689,80 +724,174 @@ export function AdminDashboardPage({
         </div>
       )}
 
-      {/* TAB 4: Send Notification to Student End */}
+      {/* TAB 4: Send, Edit & Delete Notifications */}
       {tab === 'notifications' && (
-        <form
-          onSubmit={handleSendNotification}
-          className="surface-card max-w-2xl space-y-4 p-5 sm:p-6"
-        >
-          <div className="border-b border-line pb-3">
-            <h2 className="font-display text-lg font-bold text-ink">
-              Send Notification to Students
-            </h2>
-            <p className="text-xs text-ink-muted">
-              Delivered directly to the Student Notifications bell and Dashboard feed.
-            </p>
-          </div>
+        <div className="grid gap-6 lg:grid-cols-12">
+          <form
+            onSubmit={handleSendNotification}
+            className="surface-card space-y-4 p-5 sm:p-6 lg:col-span-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-ink">
+                  {editingNoticeId
+                    ? 'Edit Notification'
+                    : 'Send Notification to Students'}
+                </h2>
+                <p className="text-xs text-ink-muted">
+                  Delivered directly to the Student Notifications bell and Dashboard feed.
+                </p>
+              </div>
+              {editingNoticeId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingNoticeId(null);
+                    setNoticeTitle('');
+                    setNoticeMessage('');
+                  }}
+                  className="text-xs font-semibold text-ink-muted hover:text-ink"
+                >
+                  Cancel edit
+                </button>
+              )}
+            </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="space-y-1 sm:col-span-2">
-              <span className="text-xs font-semibold text-ink">Title</span>
-              <input
-                type="text"
-                value={noticeTitle}
-                onChange={(e) => setNoticeTitle(e.target.value)}
-                placeholder="e.g. R&D Fee Submission Window Extended"
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="space-y-1 sm:col-span-2">
+                <span className="text-xs font-semibold text-ink">Title</span>
+                <input
+                  type="text"
+                  value={noticeTitle}
+                  onChange={(e) => setNoticeTitle(e.target.value)}
+                  placeholder="e.g. R&D Fee Submission Window Extended"
+                  className={INPUT_CLASS}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-xs font-semibold text-ink">Category</span>
+                <select
+                  value={noticeCategory}
+                  onChange={(e) =>
+                    setNoticeCategory(e.target.value as NotificationItem['category'])
+                  }
+                  className={INPUT_CLASS}
+                >
+                  <option value="Announcement">Announcement</option>
+                  <option value="Reminder">Reminder</option>
+                  <option value="Document">Document</option>
+                </select>
+              </label>
+            </div>
+
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-ink">Message</span>
+              <textarea
+                rows={4}
+                value={noticeMessage}
+                onChange={(e) => setNoticeMessage(e.target.value)}
+                placeholder="Write clear instructions, dates, or links for students..."
                 className={INPUT_CLASS}
               />
             </label>
-            <label className="space-y-1">
-              <span className="text-xs font-semibold text-ink">Category</span>
-              <select
-                value={noticeCategory}
-                onChange={(e) =>
-                  setNoticeCategory(e.target.value as NotificationItem['category'])
-                }
-                className={INPUT_CLASS}
-              >
-                <option value="Announcement">Announcement</option>
-                <option value="Reminder">Reminder</option>
-                <option value="Document">Document</option>
-              </select>
+
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-2.5 text-xs text-ink">
+              <input
+                type="checkbox"
+                checked={noticePopup}
+                onChange={(e) => setNoticePopup(e.target.checked)}
+                className="h-4 w-4 rounded border-line-strong text-brand-600 focus:ring-brand-500"
+              />
+              <span>
+                Also show a <strong className="font-semibold text-brand-800">Popup Alert</strong>{' '}
+                on the Student Portal with an <strong className="text-rose-600">ADMIN</strong> badge
+              </span>
             </label>
+
+            <button
+              type="submit"
+              className="btn-pill-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold sm:text-sm"
+            >
+              <Send className="h-4 w-4" />
+              {editingNoticeId ? 'Save Changes' : 'Send Notification'}
+            </button>
+          </form>
+
+          {/* Existing Notifications List (Edit / Delete) */}
+          <div className="surface-card space-y-3 p-5 sm:p-6 lg:col-span-6">
+            <div className="border-b border-line pb-3">
+              <h2 className="font-display text-lg font-bold text-ink">
+                Existing Notifications ({notifications.length})
+              </h2>
+              <p className="text-xs text-ink-muted">
+                Edit or delete any existing notification sent to students.
+              </p>
+            </div>
+
+            {notifications.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-ink-muted">
+                No notifications found.
+              </div>
+            ) : (
+              <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`rounded-xl border p-3.5 text-xs ${
+                      editingNoticeId === n.id
+                        ? 'border-brand-500 bg-brand-50/60'
+                        : 'border-line bg-paper/60'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-ink">{n.title}</span>
+                          {n.fromAdmin && (
+                            <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
+                              ADMIN
+                            </span>
+                          )}
+                          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-ink-muted">
+                            {n.category}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-ink-soft">{n.message}</p>
+                        <span className="font-mono-tag mt-1 block text-[10px] text-ink-muted">
+                          {n.timestamp}
+                        </span>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => startEditingNotice(n)}
+                          className="rounded-lg border border-line bg-white p-1.5 text-ink-soft hover:border-brand-300 hover:text-brand-700"
+                          title="Edit notification"
+                          aria-label="Edit notification"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingNoticeId === n.id) setEditingNoticeId(null);
+                            onDeleteAnnouncement(n.id);
+                          }}
+                          className="rounded-lg border border-line bg-white p-1.5 text-ink-soft hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                          title="Delete notification"
+                          aria-label="Delete notification"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-
-          <label className="block space-y-1">
-            <span className="text-xs font-semibold text-ink">Message</span>
-            <textarea
-              rows={4}
-              value={noticeMessage}
-              onChange={(e) => setNoticeMessage(e.target.value)}
-              placeholder="Write clear instructions, dates, or links for students..."
-              className={INPUT_CLASS}
-            />
-          </label>
-
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-2.5 text-xs text-ink">
-            <input
-              type="checkbox"
-              checked={noticePopup}
-              onChange={(e) => setNoticePopup(e.target.checked)}
-              className="h-4 w-4 rounded border-line-strong text-brand-600 focus:ring-brand-500"
-            />
-            <span>
-              Also show a <strong className="font-semibold text-brand-800">Popup Alert</strong>{' '}
-              on the Student Portal with an <strong className="text-rose-600">ADMIN</strong> badge
-            </span>
-          </label>
-
-          <button
-            type="submit"
-            className="btn-pill-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold sm:text-sm"
-          >
-            <Send className="h-4 w-4" />
-            Send Notification
-          </button>
-        </form>
+        </div>
       )}
 
       {/* TAB 4B: Dynamic Top Black Bar (Completely Separate) */}

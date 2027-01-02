@@ -657,6 +657,51 @@ export function usePortalStore(
     return item;
   };
 
+  const updateAnnouncement = (
+    id: string,
+    patch: {
+      title: string;
+      message: string;
+      category: NotificationItem['category'];
+      isOnAir: boolean;
+    }
+  ) => {
+    if (liveFirestore && db) {
+      void updateDoc(doc(db, 'notifications', id), {
+        title: patch.title.trim(),
+        message: patch.message.trim(),
+        category: patch.category,
+        isOnAir: patch.isOnAir,
+      });
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.id === id
+          ? {
+              ...n,
+              title: patch.title.trim(),
+              message: patch.message.trim(),
+              category: patch.category,
+              isOnAir: patch.isOnAir,
+            }
+          : n
+      ),
+    }));
+  };
+
+  const deleteAnnouncement = (id: string) => {
+    if (liveFirestore && db) {
+      void deleteDoc(doc(db, 'notifications', id));
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.filter((n) => n.id !== id),
+    }));
+  };
+
   const dismissOnAirNotification = (id: string) => {
     if (liveFirestore && db) {
       const target = state.notifications.find((n) => n.id === id);
@@ -731,6 +776,8 @@ export function usePortalStore(
     updatePublicationStatus,
     updateGrievanceStatus,
     addAnnouncement,
+    updateAnnouncement,
+    deleteAnnouncement,
     dismissOnAirNotification,
     updatePortalConfig,
     resetPortalConfig,

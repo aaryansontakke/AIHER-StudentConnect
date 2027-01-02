@@ -583,7 +583,7 @@ export function PortalShell({
                 <span className="h-3.5 w-px bg-line-strong" />
                 <span className="font-medium text-ink-soft">AIHER StudentConnect</span>
               </div>
-              <span>Local demo prototype · Official workflows pending confirmation</span>
+              <span>Adani Institute of Higher Education and Research</span>
             </div>
           </footer>
         </div>
