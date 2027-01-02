@@ -29,38 +29,58 @@ function inferCategory(text: string): LetterCategoryId | undefined {
   return undefined;
 }
 
-function buildFallbackReply(question: string): ChatMessage {
+function buildFallbackReply(question: string, reason?: string): ChatMessage {
   const q = question.toLowerCase();
-  if (q.includes('bonafide') || q.includes('document') || q.includes('lor')) {
+  if (q.includes('bonafide') || q.includes('document') || q.includes('lor') || q.includes('transcript')) {
     return {
       role: 'assistant',
-      text: 'To request a Bonafide Certificate or other document, open the Letter & Application Centre under "Administrative Documents". Your profile is prefilled, and you can edit before submitting.',
+      text: 'To request a Bonafide Certificate, LOR, or transcript, open Letter & Application Centre → Administrative Documents. Your profile is prefilled, and you can review & submit to get a tracking ID.',
       suggestedCategory: 'document',
     };
   }
-  if (q.includes('leave') || q.includes('medical')) {
+  if (q.includes('leave') || q.includes('medical') || q.includes('absent')) {
     return {
       role: 'assistant',
-      text: 'Start a Medical or On-Duty Leave letter from the Letter & Application Centre. Include exact dates and any proof before clicking Submit — nothing submits automatically.',
+      text: 'To apply for Medical or On-Duty Leave, open Letter & Application Centre → Leave Applications. Include your dates and attach any supporting proof before clicking Submit.',
       suggestedCategory: 'leave',
     };
   }
-  if (q.includes('lab') || q.includes('permission') || q.includes('visit')) {
+  if (q.includes('lab') || q.includes('permission') || q.includes('visit') || q.includes('event')) {
     return {
       role: 'assistant',
-      text: 'For lab access or industrial visit requests, pick "Permissions & Approvals". You can insert an editable AI draft, review every line, and submit manually.',
+      text: 'For lab access, industrial visits, or event permissions, choose "Permissions & Approvals" in the Letter & Application Centre.',
       suggestedCategory: 'permission',
     };
   }
-  if (q.includes('track') || q.includes('status')) {
+  if (q.includes('publication') || q.includes('r&d') || q.includes('scopus') || q.includes('fee') || q.includes('form')) {
     return {
       role: 'assistant',
-      text: 'Open "My Applications" in the sidebar to see every draft and submitted request with its tracking ID, status badge, timeline, and remarks.',
+      text: 'Open "Publication Management" in the sidebar to fill & print the official Registration Fee Approval Letter or the R&D Conference Proceedings Processing Fees Form as a 1-page A4 PDF. For fee queries, contact rd@aiher.edu.in.',
+    };
+  }
+  if (q.includes('sgpa') || q.includes('cgpa') || q.includes('attendance') || q.includes('skip') || q.includes('grade')) {
+    return {
+      role: 'assistant',
+      text: 'Open "Academic Performance" in the sidebar to use the credit-weighted SGPA Calculator, CGPA & Target Planner, and Attendance Safe-Skip Calculator (75% threshold).',
+    };
+  }
+  if (q.includes('grievance') || q.includes('complaint') || q.includes('issue') || q.includes('query')) {
+    return {
+      role: 'assistant',
+      text: 'You can raise academic, exam, or campus issues in "Grievance & Query Centre" from the sidebar and track official remarks there.',
+    };
+  }
+  if (q.includes('track') || q.includes('status') || q.includes('application')) {
+    return {
+      role: 'assistant',
+      text: 'Open "My Applications" in the sidebar to view every draft and submitted request with its tracking ID, status badge, timeline, and admin remarks.',
     };
   }
   return {
     role: 'assistant',
-    text: 'I am connected to the AIHER StudentConnect assistant (Gemini 2.5 Flash ready once GEMINI_API_KEY is set on Vercel). Ask me about Bonafide Certificates, leave letters, R&D forms, or tracking applications.',
+    text: reason
+      ? `Live AI is not active yet (${reason}). Meanwhile, I can help with Bonafide/documents, leave letters, R&D publication forms, SGPA/CGPA/attendance calculators, grievances, and tracking applications.`
+      : 'I can help you with Bonafide Certificates, leave letters, lab permissions, R&D publication A4 forms, SGPA/CGPA & attendance calculators, grievances, and tracking applications.',
     suggestedCategory: 'other',
   };
 }
@@ -148,7 +168,14 @@ export function HelpdeskWidget({
       });
 
       if (!res.ok) {
-        setMessages((prev) => [...prev, buildFallbackReply(trimmed)]);
+        let errReason = `HTTP ${res.status}`;
+        try {
+          const errJson = (await res.json()) as { error?: string };
+          if (errJson.error) errReason = errJson.error;
+        } catch {
+          // ignore non-json
+        }
+        setMessages((prev) => [...prev, buildFallbackReply(trimmed, errReason)]);
         return;
       }
 
