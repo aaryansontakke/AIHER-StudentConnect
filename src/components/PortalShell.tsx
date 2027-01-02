@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LineChart,
   LogOut,
+  Megaphone,
   Menu,
   MessageSquareWarning,
   Settings,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import type {
   NavRoute,
+  NotificationItem,
   StudentProfile,
   TopBannerConfig,
 } from '../types';
@@ -147,7 +149,9 @@ export function PortalShell({
   onLogout,
   userRole,
   idleSecondsLeft,
+  onAirNotice,
   topBanner,
+  onDismissOnAir,
   adminUnreadCount = 0,
   children,
 }: {
@@ -160,7 +164,9 @@ export function PortalShell({
   onLogout?: () => void;
   userRole?: 'student' | 'admin';
   idleSecondsLeft?: number;
+  onAirNotice?: NotificationItem | null;
   topBanner?: TopBannerConfig;
+  onDismissOnAir?: (id: string) => void;
   adminUnreadCount?: number;
   children: ReactNode;
 }) {
@@ -499,6 +505,72 @@ export function PortalShell({
           <main className="mx-auto w-full min-w-0 max-w-[1180px] flex-1 px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
             {children}
           </main>
+
+          {/* Admin Notification Popup on Student End */}
+          {onAirNotice && userRole !== 'admin' && (
+            <div
+              className="helpdesk-window-open fixed top-20 right-4 z-50 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border-[1.5px] border-ink bg-white shadow-[0_14px_34px_-10px_rgba(22,20,31,0.35),0_4px_0_#16141f] sm:right-6 print:hidden"
+              role="alertdialog"
+              aria-label="Admin Notification"
+            >
+              <div className="adani-spectrum-bar h-1 w-full" />
+              <div className="p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                      <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />
+                      ADMIN NOTICE
+                    </span>
+                    <span className="font-mono-tag text-[10px] text-ink-muted">
+                      {onAirNotice.category}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onDismissOnAir?.(onAirNotice.id)}
+                    className="rounded-lg p-1 text-ink-muted hover:bg-brand-50 hover:text-ink"
+                    aria-label="Dismiss notification"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-2.5 flex items-start gap-2.5">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-ink bg-brand-600 text-white">
+                    <Megaphone className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-sm font-bold text-ink">
+                      {onAirNotice.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                      {onAirNotice.message}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex items-center justify-end gap-2 border-t border-line pt-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDismissOnAir?.(onAirNotice.id);
+                      handleNav('notifications');
+                    }}
+                    className="btn-pill-secondary px-3 py-1 text-[11px] font-semibold"
+                  >
+                    View All Notices
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDismissOnAir?.(onAirNotice.id)}
+                    className="btn-pill-primary px-3.5 py-1 text-[11px] font-semibold"
+                  >
+                    Got it
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <footer className="border-t border-line/80 bg-white/60 px-4 py-3 backdrop-blur-xs sm:px-6 lg:pr-32">
             <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">

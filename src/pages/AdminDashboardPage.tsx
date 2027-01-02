@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   BarChart3,
+  Bell,
   BookOpen,
   CheckCircle2,
   Clock,
@@ -9,6 +10,7 @@ import {
   MessageSquareWarning,
   Printer,
   RotateCcw,
+  Send,
   ShieldCheck,
   SlidersHorizontal,
   X,
@@ -19,6 +21,7 @@ import type {
   ApplicationRecord,
   ApplicationStatus,
   GrievanceItem,
+  NotificationItem,
   PortalDynamicConfig,
   PublicationItem,
   StudentProfile,
@@ -33,6 +36,7 @@ type AdminTab =
   | 'applications'
   | 'publications'
   | 'grievances'
+  | 'notifications'
   | 'top-bar'
   | 'portal-editor';
 
@@ -58,6 +62,7 @@ export function AdminDashboardPage({
   onUpdateApplicationStatus,
   onUpdatePublicationStatus,
   onUpdateGrievanceStatus,
+  onAddAnnouncement,
   onUpdatePortalConfig,
   onResetPortalConfig,
 }: {
@@ -77,6 +82,12 @@ export function AdminDashboardPage({
     status: GrievanceItem['status'],
     remark: string
   ) => void;
+  onAddAnnouncement: (
+    title: string,
+    message: string,
+    category: NotificationItem['category'],
+    isOnAir: boolean
+  ) => void;
   onUpdatePortalConfig: (next: PortalDynamicConfig) => void;
   onResetPortalConfig: () => void;
 }) {
@@ -87,6 +98,13 @@ export function AdminDashboardPage({
 
   // Grievance reply state
   const [grievanceRemarks, setGrievanceRemarks] = useState<Record<string, string>>({});
+
+  // Student Notification sender state
+  const [noticeTitle, setNoticeTitle] = useState('');
+  const [noticeMessage, setNoticeMessage] = useState('');
+  const [noticeCategory, setNoticeCategory] =
+    useState<NotificationItem['category']>('Announcement');
+  const [noticePopup, setNoticePopup] = useState(true);
 
   // Dynamic Form PDF Editor state
   const [editorFormKind, setEditorFormKind] = useState<'letter' | 'processing'>('letter');
@@ -192,6 +210,14 @@ export function AdminDashboardPage({
     URL.revokeObjectURL(url);
   };
 
+  const handleSendNotification = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noticeTitle.trim() || !noticeMessage.trim()) return;
+    onAddAnnouncement(noticeTitle, noticeMessage, noticeCategory, noticePopup);
+    setNoticeTitle('');
+    setNoticeMessage('');
+  };
+
   const tabs: { id: AdminTab; label: string; icon: typeof FileCheck2; count?: number }[] = [
     {
       id: 'analytics',
@@ -215,6 +241,11 @@ export function AdminDashboardPage({
       label: 'Grievances',
       icon: MessageSquareWarning,
       count: openGrievancesCount,
+    },
+    {
+      id: 'notifications',
+      label: 'Send Notification',
+      icon: Bell,
     },
     {
       id: 'top-bar',
@@ -656,6 +687,82 @@ export function AdminDashboardPage({
             </div>
           ))}
         </div>
+      )}
+
+      {/* TAB 4: Send Notification to Student End */}
+      {tab === 'notifications' && (
+        <form
+          onSubmit={handleSendNotification}
+          className="surface-card max-w-2xl space-y-4 p-5 sm:p-6"
+        >
+          <div className="border-b border-line pb-3">
+            <h2 className="font-display text-lg font-bold text-ink">
+              Send Notification to Students
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Delivered directly to the Student Notifications bell and Dashboard feed.
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="space-y-1 sm:col-span-2">
+              <span className="text-xs font-semibold text-ink">Title</span>
+              <input
+                type="text"
+                value={noticeTitle}
+                onChange={(e) => setNoticeTitle(e.target.value)}
+                placeholder="e.g. R&D Fee Submission Window Extended"
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-ink">Category</span>
+              <select
+                value={noticeCategory}
+                onChange={(e) =>
+                  setNoticeCategory(e.target.value as NotificationItem['category'])
+                }
+                className={INPUT_CLASS}
+              >
+                <option value="Announcement">Announcement</option>
+                <option value="Reminder">Reminder</option>
+                <option value="Document">Document</option>
+              </select>
+            </label>
+          </div>
+
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold text-ink">Message</span>
+            <textarea
+              rows={4}
+              value={noticeMessage}
+              onChange={(e) => setNoticeMessage(e.target.value)}
+              placeholder="Write clear instructions, dates, or links for students..."
+              className={INPUT_CLASS}
+            />
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-2.5 text-xs text-ink">
+            <input
+              type="checkbox"
+              checked={noticePopup}
+              onChange={(e) => setNoticePopup(e.target.checked)}
+              className="h-4 w-4 rounded border-line-strong text-brand-600 focus:ring-brand-500"
+            />
+            <span>
+              Also show a <strong className="font-semibold text-brand-800">Popup Alert</strong>{' '}
+              on the Student Portal with an <strong className="text-rose-600">ADMIN</strong> badge
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            className="btn-pill-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold sm:text-sm"
+          >
+            <Send className="h-4 w-4" />
+            Send Notification
+          </button>
+        </form>
       )}
 
       {/* TAB 4B: Dynamic Top Black Bar (Completely Separate) */}
